@@ -1,11 +1,20 @@
 [workspace]
 resolver = "2"
 members = [
+    "crates/agent-sandbox",
+    "crates/arc",
     "crates/barman-cloud",
+    "crates/cert-manager",
     "crates/cilium",
     "crates/cnpg",
+    "crates/gateway-api",
+    "crates/istio",
+    "crates/keda",
     "crates/kubevirt",
     "crates/kubevirt-cdi",
+    "crates/rabbitmq",
+    "crates/slinky",
+    "crates/snapshot",
 ]
 
 [workspace.dependencies]

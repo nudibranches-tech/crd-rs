@@ -144,8 +144,47 @@ dependencies = [
 ]
 
 [[package]]
+name = "crd-rs-agent-sandbox"
+version = "0.1.0"
+dependencies = [
+ "k8s-openapi",
+ "kube",
+ "kube-core",
+ "kube-derive",
+ "schemars",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "crd-rs-arc"
+version = "0.1.0"
+dependencies = [
+ "k8s-openapi",
+ "kube",
+ "kube-core",
+ "kube-derive",
+ "schemars",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "crd-rs-barman-cloud"
 version = "0.2.1"
+dependencies = [
+ "k8s-openapi",
+ "kube",
+ "kube-core",
+ "kube-derive",
+ "schemars",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "crd-rs-cert-manager"
+version = "0.1.0"
 dependencies = [
  "k8s-openapi",
  "kube",
@@ -183,6 +222,45 @@ dependencies = [
 ]
 
 [[package]]
+name = "crd-rs-gateway-api"
+version = "0.1.0"
+dependencies = [
+ "k8s-openapi",
+ "kube",
+ "kube-core",
+ "kube-derive",
+ "schemars",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "crd-rs-istio"
+version = "0.1.0"
+dependencies = [
+ "k8s-openapi",
+ "kube",
+ "kube-core",
+ "kube-derive",
+ "schemars",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "crd-rs-keda"
+version = "0.1.0"
+dependencies = [
+ "k8s-openapi",
+ "kube",
+ "kube-core",
+ "kube-derive",
+ "schemars",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "crd-rs-kubevirt"
 version = "0.4.0"
 dependencies = [
@@ -198,6 +276,45 @@ dependencies = [
 [[package]]
 name = "crd-rs-kubevirt-cdi"
 version = "0.3.1"
+dependencies = [
+ "k8s-openapi",
+ "kube",
+ "kube-core",
+ "kube-derive",
+ "schemars",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "crd-rs-rabbitmq"
+version = "0.1.0"
+dependencies = [
+ "k8s-openapi",
+ "kube",
+ "kube-core",
+ "kube-derive",
+ "schemars",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "crd-rs-slinky"
+version = "0.1.0"
+dependencies = [
+ "k8s-openapi",
+ "kube",
+ "kube-core",
+ "kube-derive",
+ "schemars",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "crd-rs-snapshot"
+version = "0.1.0"
 dependencies = [
  "k8s-openapi",
  "kube",
