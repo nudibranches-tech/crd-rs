@@ -7,7 +7,10 @@ on:
       - "crd-rs-cilium@*"
       - "crd-rs-cnpg@*"
       - "crd-rs-kubevirt@*"
+      - "crd-rs-kserve@*"
       - "crd-rs-kubevirt-cdi@*"
+      - "crd-rs-rook@*"
+      - "crd-rs-strimzi@*"
 
 jobs:
   check:

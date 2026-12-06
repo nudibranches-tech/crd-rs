@@ -5,7 +5,10 @@ members = [
     "crates/cilium",
     "crates/cnpg",
     "crates/kubevirt",
+    "crates/kserve",
     "crates/kubevirt-cdi",
+    "crates/rook",
+    "crates/strimzi",
 ]
 
 [workspace.dependencies]
