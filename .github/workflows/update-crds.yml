@@ -77,7 +77,9 @@ jobs:
       - name: Check for changes
         id: changes
         run: |
-          if git diff --quiet; then
+          # `git diff --quiet` ignores untracked files, so a brand new CRD
+          # module or crate would be reported as "no change".
+          if [ -z "$(git status --porcelain)" ]; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
@@ -87,6 +89,12 @@ jobs:
         if: steps.changes.outputs.changed == 'true'
         uses: peter-evans/create-pull-request@v8
         with:
+          # Opening the PR needs either the repo/org setting "Allow GitHub
+          # Actions to create and approve pull requests", or a PAT / GitHub
+          # App token in the CRD_UPDATE_TOKEN secret. A PR opened with the
+          # default GITHUB_TOKEN does not trigger the CI workflows; one opened
+          # with CRD_UPDATE_TOKEN does.
+          token: ${{ secrets.CRD_UPDATE_TOKEN || github.token }}
           commit-message: "chore: update CRDs"
           branch: chore/update-crds
           title: "chore: update CRDs"
