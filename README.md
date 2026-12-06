@@ -6,11 +6,11 @@ Rust bindings for Kubernetes Custom Resource Definitions (CRDs), auto-generated 
 
 | Crate | Upstream | Source Version |
 |-------|----------|----------------|
-| `crd-rs-cnpg` | [CloudNativePG](https://github.com/cloudnative-pg/cloudnative-pg) | `v1.30.0` |
-| `crd-rs-cilium` | [Cilium](https://github.com/cilium/cilium) | `v1.19.1` |
-| `crd-rs-barman-cloud` | [Plugin Barman Cloud](https://github.com/cloudnative-pg/plugin-barman-cloud) | `v0.12.0` |
-| `crd-rs-kubevirt` | [KubeVirt](https://github.com/kubevirt/kubevirt) | `v1.9.0` |
-| `crd-rs-kubevirt-cdi` | [Containerized Data Importer](https://github.com/kubevirt/containerized-data-importer) | `v1.66.1` |
+| `crd-rs-cnpg` | [CloudNativePG](https://github.com/cloudnative-pg/cloudnative-pg) | `v1.30.2` |
+| `crd-rs-cilium` | [Cilium](https://github.com/cilium/cilium) | `v1.20.5` |
+| `crd-rs-barman-cloud` | [Plugin Barman Cloud](https://github.com/cloudnative-pg/plugin-barman-cloud) | `v0.16.0` |
+| `crd-rs-kubevirt` | [KubeVirt](https://github.com/kubevirt/kubevirt) | `v1.10.0` |
+| `crd-rs-kubevirt-cdi` | [Containerized Data Importer](https://github.com/kubevirt/containerized-data-importer) | `v1.67.0` |
 
 ## Usage
 
@@ -19,9 +19,9 @@ Add the crate you need as a dependency. You must also depend on `k8s-openapi`:
 ```toml
 [dependencies]
 crd-rs-cnpg = "0.3"
-crd-rs-cilium = "0.3"
+crd-rs-cilium = "0.4"
 crd-rs-barman-cloud = "0.2"
-crd-rs-kubevirt = "0.3"
+crd-rs-kubevirt = "0.4"
 crd-rs-kubevirt-cdi = "0.3"
 k8s-openapi = { version = "0.28", features = ["v1_36"] } # or another version as stated in k8s-openapi
 ```
