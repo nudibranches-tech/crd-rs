@@ -452,6 +452,11 @@ pub struct DataVolumeSourceRegistry {
         rename = "imageStream"
     )]
     pub image_stream: Option<String>,
+    /// Layer selects a single OCI artifact layer to import as the disk image, not supported with the node pull method.
+    /// Only KubeVirt artifacts are currently supported, of artifact type application/vnd.kubevirt.virtualmachine.v1
+    /// or application/vnd.kubevirt.virtualmachinetemplate.v1
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub layer: Option<DataVolumeSourceRegistryLayer>,
     /// Platform describes the minimum runtime requirements of the image
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub platform: Option<DataVolumeSourceRegistryPlatform>,
@@ -468,6 +473,20 @@ pub struct DataVolumeSourceRegistry {
     /// URL is the url of the registry source (starting with the scheme: docker, oci-archive)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub url: Option<String>,
+}
+
+/// Layer selects a single OCI artifact layer to import as the disk image, not supported with the node pull method.
+/// Only KubeVirt artifacts are currently supported, of artifact type application/vnd.kubevirt.virtualmachine.v1
+/// or application/vnd.kubevirt.virtualmachinetemplate.v1
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub struct DataVolumeSourceRegistryLayer {
+    /// MatchAnnotations the layer has to carry
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "matchAnnotations"
+    )]
+    pub match_annotations: Option<BTreeMap<String, String>>,
 }
 
 /// Platform describes the minimum runtime requirements of the image
