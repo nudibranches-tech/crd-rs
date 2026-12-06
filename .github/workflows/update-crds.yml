@@ -20,6 +20,15 @@ on:
       cdi_ref:
         description: "CDI git ref (tag/branch), leave empty for latest release"
         required: false
+      kserve_ref:
+        description: "KServe git ref (tag/branch), leave empty for the version pinned in the script"
+        required: false
+      strimzi_ref:
+        description: "Strimzi git ref (tag/branch), leave empty for the version pinned in the script"
+        required: false
+      rook_ref:
+        description: "Rook git ref (tag/branch), leave empty for the version pinned in the script"
+        required: false
 
 # NB: K8S_OPENAPI_ENABLED_VERSION is deliberately NOT set workflow-wide.
 # `cargo install kopium` builds k8s-openapi with kopium's own version feature,
@@ -73,6 +82,21 @@ jobs:
         env:
           CDI_REF: ${{ github.event.inputs.cdi_ref }}
         run: bash scripts/update-cdi-crds.sh
+
+      - name: Update KServe CRDs
+        env:
+          KSERVE_REF: ${{ github.event.inputs.kserve_ref }}
+        run: bash scripts/update-kserve-crds.sh
+
+      - name: Update Strimzi CRDs
+        env:
+          STRIMZI_REF: ${{ github.event.inputs.strimzi_ref }}
+        run: bash scripts/update-strimzi-crds.sh
+
+      - name: Update Rook CRDs
+        env:
+          ROOK_REF: ${{ github.event.inputs.rook_ref }}
+        run: bash scripts/update-rook-crds.sh
 
       - name: Check for changes
         id: changes
