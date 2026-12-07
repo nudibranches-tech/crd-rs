@@ -8,6 +8,15 @@ on:
       - "crd-rs-cnpg@*"
       - "crd-rs-kubevirt@*"
       - "crd-rs-kubevirt-cdi@*"
+      - "crd-rs-gateway-api@*"
+      - "crd-rs-cert-manager@*"
+      - "crd-rs-istio@*"
+      - "crd-rs-keda@*"
+      - "crd-rs-snapshot@*"
+      - "crd-rs-agent-sandbox@*"
+      - "crd-rs-slinky@*"
+      - "crd-rs-arc@*"
+      - "crd-rs-rabbitmq@*"
 
 jobs:
   check:

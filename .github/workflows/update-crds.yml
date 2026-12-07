@@ -20,6 +20,36 @@ on:
       cdi_ref:
         description: "CDI git ref (tag/branch), leave empty for latest release"
         required: false
+      gateway_api_ref:
+        description: "Gateway API git ref (tag/branch), leave empty for latest release"
+        required: false
+      cert_manager_ref:
+        description: "cert-manager git ref (tag/branch), leave empty for latest release"
+        required: false
+      istio_ref:
+        description: "Istio git ref (tag/branch), leave empty for latest release"
+        required: false
+      keda_ref:
+        description: "KEDA git ref (tag/branch), leave empty for latest release"
+        required: false
+      snapshot_ref:
+        description: "external-snapshotter git ref (tag/branch), leave empty for latest release"
+        required: false
+      agent_sandbox_ref:
+        description: "agent-sandbox git ref (tag/branch), leave empty for latest release"
+        required: false
+      slinky_ref:
+        description: "Slinky slurm-operator git ref (tag/branch), leave empty for latest release"
+        required: false
+      arc_ref:
+        description: "Actions Runner Controller (gha-runner-scale-set) git ref (tag/branch), leave empty for latest release"
+        required: false
+      rabbitmq_ref:
+        description: "RabbitMQ Cluster Operator git ref (tag/branch), leave empty for latest release"
+        required: false
+      keda_http_add_on_ref:
+        description: "KEDA http-add-on git ref (tag/branch), leave empty for latest release"
+        required: false
 
 # NB: K8S_OPENAPI_ENABLED_VERSION is deliberately NOT set workflow-wide.
 # `cargo install kopium` builds k8s-openapi with kopium's own version feature,
@@ -73,6 +103,52 @@ jobs:
         env:
           CDI_REF: ${{ github.event.inputs.cdi_ref }}
         run: bash scripts/update-cdi-crds.sh
+
+      - name: Update Gateway API CRDs
+        env:
+          GATEWAY_API_REF: ${{ github.event.inputs.gateway_api_ref }}
+        run: bash scripts/update-gateway-api-crds.sh
+
+      - name: Update cert-manager CRDs
+        env:
+          CERT_MANAGER_REF: ${{ github.event.inputs.cert_manager_ref }}
+        run: bash scripts/update-cert-manager-crds.sh
+
+      - name: Update Istio CRDs
+        env:
+          ISTIO_REF: ${{ github.event.inputs.istio_ref }}
+        run: bash scripts/update-istio-crds.sh
+
+      - name: Update KEDA CRDs
+        env:
+          KEDA_REF: ${{ github.event.inputs.keda_ref }}
+          KEDA_HTTP_ADD_ON_REF: ${{ github.event.inputs.keda_http_add_on_ref }}
+        run: bash scripts/update-keda-crds.sh
+
+      - name: Update external-snapshotter CRDs
+        env:
+          SNAPSHOT_REF: ${{ github.event.inputs.snapshot_ref }}
+        run: bash scripts/update-snapshot-crds.sh
+
+      - name: Update agent-sandbox CRDs
+        env:
+          AGENT_SANDBOX_REF: ${{ github.event.inputs.agent_sandbox_ref }}
+        run: bash scripts/update-agent-sandbox-crds.sh
+
+      - name: Update Slinky slurm-operator CRDs
+        env:
+          SLINKY_REF: ${{ github.event.inputs.slinky_ref }}
+        run: bash scripts/update-slinky-crds.sh
+
+      - name: Update Actions Runner Controller (gha-runner-scale-set) CRDs
+        env:
+          ARC_REF: ${{ github.event.inputs.arc_ref }}
+        run: bash scripts/update-arc-crds.sh
+
+      - name: Update RabbitMQ Cluster Operator CRDs
+        env:
+          RABBITMQ_REF: ${{ github.event.inputs.rabbitmq_ref }}
+        run: bash scripts/update-rabbitmq-crds.sh
 
       - name: Check for changes
         id: changes
