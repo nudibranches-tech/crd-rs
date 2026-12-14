@@ -6,20 +6,20 @@ Rust bindings for Kubernetes Custom Resource Definitions (CRDs), auto-generated 
 
 | Crate | Upstream | Source Version |
 |-------|----------|----------------|
-| `crd-rs-cnpg` | [CloudNativePG](https://github.com/cloudnative-pg/cloudnative-pg) | `v1.30.2` |
+| `crd-rs-cnpg` | [CloudNativePG](https://github.com/cloudnative-pg/cloudnative-pg) | `v1.31.0` |
 | `crd-rs-cilium` | [Cilium](https://github.com/cilium/cilium) | `v1.20.5` |
 | `crd-rs-barman-cloud` | [Plugin Barman Cloud](https://github.com/cloudnative-pg/plugin-barman-cloud) | `v0.16.0` |
 | `crd-rs-kubevirt` | [KubeVirt](https://github.com/kubevirt/kubevirt) | `v1.10.0` |
 | `crd-rs-kubevirt-cdi` | [Containerized Data Importer](https://github.com/kubevirt/containerized-data-importer) | `v1.67.0` |
-| `crd-rs-gateway-api` | [Gateway API](https://github.com/kubernetes-sigs/gateway-api) | `v1.6.1` |
+| `crd-rs-gateway-api` | [Gateway API](https://github.com/kubernetes-sigs/gateway-api) | `v1.7.0` |
 | `crd-rs-cert-manager` | [cert-manager](https://github.com/cert-manager/cert-manager) | `v1.21.3` |
-| `crd-rs-istio` | [Istio](https://github.com/istio/istio) | `1.30.9` |
+| `crd-rs-istio` | [Istio](https://github.com/istio/istio) | `1.32.1` |
 | `crd-rs-keda` | [KEDA](https://github.com/kedacore/keda) | `v2.21.1` |
 | `crd-rs-snapshot` | [external-snapshotter](https://github.com/kubernetes-csi/external-snapshotter) | `v8.7.1` |
-| `crd-rs-agent-sandbox` | [agent-sandbox](https://github.com/kubernetes-sigs/agent-sandbox) | `v1.0.13` |
+| `crd-rs-agent-sandbox` | [agent-sandbox](https://github.com/kubernetes-sigs/agent-sandbox) | `v1.0.14` |
 | `crd-rs-slinky` | [Slinky slurm-operator](https://github.com/SlinkyProject/slurm-operator) | `v1.3.0` |
 | `crd-rs-arc` | [Actions Runner Controller (gha-runner-scale-set)](https://github.com/actions/actions-runner-controller) | `gha-runner-scale-set-0.15.1` |
-| `crd-rs-rabbitmq` | [RabbitMQ Cluster Operator](https://github.com/rabbitmq/cluster-operator) | `v2.23.0` |
+| `crd-rs-rabbitmq` | [RabbitMQ Cluster Operator](https://github.com/rabbitmq/cluster-operator) | `v2.23.3` |
 
 ## Usage
 

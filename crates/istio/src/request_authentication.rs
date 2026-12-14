@@ -91,6 +91,11 @@ pub struct RequestAuthenticationJwtRules {
         rename = "outputPayloadToHeader"
     )]
     pub output_payload_to_header: Option<String>,
+    /// Configures whether the JWT token must be present in the request.
+    ///
+    /// Valid Options: OPTIONAL, REQUIRED
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub presence: Option<RequestAuthenticationJwtRulesPresence>,
     /// List of JWT claim names that should be treated as space-delimited strings.
     #[serde(
         default,
@@ -118,6 +123,14 @@ pub struct RequestAuthenticationJwtRulesOutputClaimToHeaders {
     pub claim: String,
     /// The name of the header to be created.
     pub header: String,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub enum RequestAuthenticationJwtRulesPresence {
+    #[serde(rename = "OPTIONAL")]
+    Optional,
+    #[serde(rename = "REQUIRED")]
+    Required,
 }
 
 /// Optional.

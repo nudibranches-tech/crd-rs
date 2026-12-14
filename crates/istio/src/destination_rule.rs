@@ -136,6 +136,14 @@ pub struct DestinationRuleSubsetsTrafficPolicyConnectionPoolHttp {
         rename = "http1MaxPendingRequests"
     )]
     pub http1_max_pending_requests: Option<i32>,
+    /// Configure HTTP/2 PING frames for upstream connections.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "http2KeepAlive"
+    )]
+    pub http2_keep_alive:
+        Option<DestinationRuleSubsetsTrafficPolicyConnectionPoolHttpHttp2KeepAlive>,
     /// Maximum number of active requests to a destination.
     #[serde(
         default,
@@ -189,6 +197,17 @@ pub enum DestinationRuleSubsetsTrafficPolicyConnectionPoolHttpH2UpgradePolicy {
     DoNotUpgrade,
     #[serde(rename = "UPGRADE")]
     Upgrade,
+}
+
+/// Configure HTTP/2 PING frames for upstream connections.
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub struct DestinationRuleSubsetsTrafficPolicyConnectionPoolHttpHttp2KeepAlive {
+    /// Send HTTP/2 PING frames at this interval.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub interval: Option<String>,
+    /// How long to wait for a response to an HTTP/2 PING frame before closing the connection.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timeout: Option<String>,
 }
 
 /// Settings common to both HTTP and TCP upstream connections.
@@ -248,12 +267,22 @@ pub struct DestinationRuleSubsetsTrafficPolicyConnectionPoolTcpTcpKeepalive {
 /// Settings controlling the load balancer algorithms.
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
 pub struct DestinationRuleSubsetsTrafficPolicyLoadBalancer {
+    /// Utilization-based load balancing that uses backend-reported ORCA metrics to weight endpoints by their current load.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "backendUtilization"
+    )]
+    pub backend_utilization:
+        Option<DestinationRuleSubsetsTrafficPolicyLoadBalancerBackendUtilization>,
+    /// Consistent Hash-based load balancing can be used to provide soft session affinity based on HTTP headers, cookies or other properties.
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         rename = "consistentHash"
     )]
     pub consistent_hash: Option<DestinationRuleSubsetsTrafficPolicyLoadBalancerConsistentHash>,
+    /// Locality load balancer settings.
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -261,7 +290,7 @@ pub struct DestinationRuleSubsetsTrafficPolicyLoadBalancer {
     )]
     pub locality_lb_setting:
         Option<DestinationRuleSubsetsTrafficPolicyLoadBalancerLocalityLbSetting>,
-    ///
+    /// Standard load balancing algorithms that require no tuning.
     ///
     /// Valid Options: LEAST_CONN, RANDOM, PASSTHROUGH, ROUND_ROBIN, LEAST_REQUEST
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -276,8 +305,57 @@ pub struct DestinationRuleSubsetsTrafficPolicyLoadBalancer {
         rename = "warmupDurationSecs"
     )]
     pub warmup_duration_secs: Option<String>,
+    /// Zone Aware load balancer settings.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "zoneAwareLbSetting"
+    )]
+    pub zone_aware_lb_setting:
+        Option<DestinationRuleSubsetsTrafficPolicyLoadBalancerZoneAwareLbSetting>,
 }
 
+/// Utilization-based load balancing that uses backend-reported ORCA metrics to weight endpoints by their current load.
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub struct DestinationRuleSubsetsTrafficPolicyLoadBalancerBackendUtilization {
+    /// Additional penalty applied to endpoints that return errors, expressed as a percentage of the utilization.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "errorUtilizationPenaltyPercent"
+    )]
+    pub error_utilization_penalty_percent: Option<i64>,
+    /// Custom ORCA metric names used to compute utilization.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "metricNamesForComputingUtilization"
+    )]
+    pub metric_names_for_computing_utilization: Option<Vec<String>>,
+    /// If an endpoint stops reporting utilization metrics for this long, its reported weight is discarded and it reverts to the default (equal) weight.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "weightExpirationPeriod"
+    )]
+    pub weight_expiration_period: Option<String>,
+    /// Duration after an endpoint first reports metrics before its weight is trusted.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "weightStabilizationPeriod"
+    )]
+    pub weight_stabilization_period: Option<String>,
+    /// How often the load balancer recomputes endpoint weights from the latest reported utilization data.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "weightUpdatePeriod"
+    )]
+    pub weight_update_period: Option<String>,
+}
+
+/// Consistent Hash-based load balancing can be used to provide soft session affinity based on HTTP headers, cookies or other properties.
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
 pub struct DestinationRuleSubsetsTrafficPolicyLoadBalancerConsistentHash {
     /// Hash based on HTTP cookie.
@@ -371,6 +449,7 @@ pub struct DestinationRuleSubsetsTrafficPolicyLoadBalancerConsistentHashRingHash
     pub minimum_ring_size: Option<i64>,
 }
 
+/// Locality load balancer settings.
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
 pub struct DestinationRuleSubsetsTrafficPolicyLoadBalancerLocalityLbSetting {
     /// Optional: only one of distribute, failover or failoverPriority can be set.
@@ -445,6 +524,42 @@ pub struct DestinationRuleSubsetsTrafficPolicyLoadBalancerWarmup {
     pub minimum_percent: Option<f64>,
 }
 
+/// Zone Aware load balancer settings.
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub struct DestinationRuleSubsetsTrafficPolicyLoadBalancerZoneAwareLbSetting {
+    /// Enable zone aware load balancing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub enabled: Option<bool>,
+    /// Optional.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub failover:
+        Option<Vec<DestinationRuleSubsetsTrafficPolicyLoadBalancerZoneAwareLbSettingFailover>>,
+    /// failoverPriority is an ordered list of labels used to sort endpoints for priority-based load balancing.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "failoverPriority"
+    )]
+    pub failover_priority: Option<Vec<String>>,
+    /// Minimum number of hosts in the upstream cluster's local region required for zone-aware load balancing to be enabled.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "minClusterSize"
+    )]
+    pub min_cluster_size: Option<i64>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub struct DestinationRuleSubsetsTrafficPolicyLoadBalancerZoneAwareLbSettingFailover {
+    /// Originating region.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from: Option<String>,
+    /// Destination region the traffic will fail over to when endpoints in the 'from' region becomes unhealthy.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to: Option<String>,
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
 pub struct DestinationRuleSubsetsTrafficPolicyOutlierDetection {
     /// Minimum ejection duration.
@@ -481,6 +596,13 @@ pub struct DestinationRuleSubsetsTrafficPolicyOutlierDetection {
         rename = "consecutiveLocalOriginFailures"
     )]
     pub consecutive_local_origin_failures: Option<i64>,
+    /// The failure percentage to use when determining failure percentage-based outlier detection.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "failurePercentageThreshold"
+    )]
+    pub failure_percentage_threshold: Option<i64>,
     /// Time interval between ejection sweep analysis.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub interval: Option<String>,
@@ -498,6 +620,13 @@ pub struct DestinationRuleSubsetsTrafficPolicyOutlierDetection {
         rename = "minHealthPercent"
     )]
     pub min_health_percent: Option<i32>,
+    /// Specifies the HTTP response status codes that are treated as outlier detection errors.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "outlierDetectionHttpErrorCodes"
+    )]
+    pub outlier_detection_http_error_codes: Option<Vec<i64>>,
     /// Determines whether to distinguish local origin failures from external errors.
     #[serde(
         default,
@@ -568,6 +697,15 @@ pub struct DestinationRuleSubsetsTrafficPolicyPortLevelSettingsConnectionPoolHtt
         rename = "http1MaxPendingRequests"
     )]
     pub http1_max_pending_requests: Option<i32>,
+    /// Configure HTTP/2 PING frames for upstream connections.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "http2KeepAlive"
+    )]
+    pub http2_keep_alive: Option<
+        DestinationRuleSubsetsTrafficPolicyPortLevelSettingsConnectionPoolHttpHttp2KeepAlive,
+    >,
     /// Maximum number of active requests to a destination.
     #[serde(
         default,
@@ -621,6 +759,17 @@ pub enum DestinationRuleSubsetsTrafficPolicyPortLevelSettingsConnectionPoolHttpH
     DoNotUpgrade,
     #[serde(rename = "UPGRADE")]
     Upgrade,
+}
+
+/// Configure HTTP/2 PING frames for upstream connections.
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub struct DestinationRuleSubsetsTrafficPolicyPortLevelSettingsConnectionPoolHttpHttp2KeepAlive {
+    /// Send HTTP/2 PING frames at this interval.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub interval: Option<String>,
+    /// How long to wait for a response to an HTTP/2 PING frame before closing the connection.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timeout: Option<String>,
 }
 
 /// Settings common to both HTTP and TCP upstream connections.
@@ -681,6 +830,15 @@ pub struct DestinationRuleSubsetsTrafficPolicyPortLevelSettingsConnectionPoolTcp
 /// Settings controlling the load balancer algorithms.
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
 pub struct DestinationRuleSubsetsTrafficPolicyPortLevelSettingsLoadBalancer {
+    /// Utilization-based load balancing that uses backend-reported ORCA metrics to weight endpoints by their current load.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "backendUtilization"
+    )]
+    pub backend_utilization:
+        Option<DestinationRuleSubsetsTrafficPolicyPortLevelSettingsLoadBalancerBackendUtilization>,
+    /// Consistent Hash-based load balancing can be used to provide soft session affinity based on HTTP headers, cookies or other properties.
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -688,6 +846,7 @@ pub struct DestinationRuleSubsetsTrafficPolicyPortLevelSettingsLoadBalancer {
     )]
     pub consistent_hash:
         Option<DestinationRuleSubsetsTrafficPolicyPortLevelSettingsLoadBalancerConsistentHash>,
+    /// Locality load balancer settings.
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -695,7 +854,7 @@ pub struct DestinationRuleSubsetsTrafficPolicyPortLevelSettingsLoadBalancer {
     )]
     pub locality_lb_setting:
         Option<DestinationRuleSubsetsTrafficPolicyPortLevelSettingsLoadBalancerLocalityLbSetting>,
-    ///
+    /// Standard load balancing algorithms that require no tuning.
     ///
     /// Valid Options: LEAST_CONN, RANDOM, PASSTHROUGH, ROUND_ROBIN, LEAST_REQUEST
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -710,8 +869,57 @@ pub struct DestinationRuleSubsetsTrafficPolicyPortLevelSettingsLoadBalancer {
         rename = "warmupDurationSecs"
     )]
     pub warmup_duration_secs: Option<String>,
+    /// Zone Aware load balancer settings.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "zoneAwareLbSetting"
+    )]
+    pub zone_aware_lb_setting:
+        Option<DestinationRuleSubsetsTrafficPolicyPortLevelSettingsLoadBalancerZoneAwareLbSetting>,
 }
 
+/// Utilization-based load balancing that uses backend-reported ORCA metrics to weight endpoints by their current load.
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub struct DestinationRuleSubsetsTrafficPolicyPortLevelSettingsLoadBalancerBackendUtilization {
+    /// Additional penalty applied to endpoints that return errors, expressed as a percentage of the utilization.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "errorUtilizationPenaltyPercent"
+    )]
+    pub error_utilization_penalty_percent: Option<i64>,
+    /// Custom ORCA metric names used to compute utilization.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "metricNamesForComputingUtilization"
+    )]
+    pub metric_names_for_computing_utilization: Option<Vec<String>>,
+    /// If an endpoint stops reporting utilization metrics for this long, its reported weight is discarded and it reverts to the default (equal) weight.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "weightExpirationPeriod"
+    )]
+    pub weight_expiration_period: Option<String>,
+    /// Duration after an endpoint first reports metrics before its weight is trusted.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "weightStabilizationPeriod"
+    )]
+    pub weight_stabilization_period: Option<String>,
+    /// How often the load balancer recomputes endpoint weights from the latest reported utilization data.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "weightUpdatePeriod"
+    )]
+    pub weight_update_period: Option<String>,
+}
+
+/// Consistent Hash-based load balancing can be used to provide soft session affinity based on HTTP headers, cookies or other properties.
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
 pub struct DestinationRuleSubsetsTrafficPolicyPortLevelSettingsLoadBalancerConsistentHash {
     /// Hash based on HTTP cookie.
@@ -809,6 +1017,7 @@ pub struct DestinationRuleSubsetsTrafficPolicyPortLevelSettingsLoadBalancerConsi
     pub minimum_ring_size: Option<i64>,
 }
 
+/// Locality load balancer settings.
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
 pub struct DestinationRuleSubsetsTrafficPolicyPortLevelSettingsLoadBalancerLocalityLbSetting {
     /// Optional: only one of distribute, failover or failoverPriority can be set.
@@ -879,6 +1088,34 @@ pub struct DestinationRuleSubsetsTrafficPolicyPortLevelSettingsLoadBalancerWarmu
     pub minimum_percent: Option<f64>,
 }
 
+/// Zone Aware load balancer settings.
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub struct DestinationRuleSubsetsTrafficPolicyPortLevelSettingsLoadBalancerZoneAwareLbSetting {
+    /// Enable zone aware load balancing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub enabled: Option<bool>,
+    /// Optional.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub failover: Option<Vec<DestinationRuleSubsetsTrafficPolicyPortLevelSettingsLoadBalancerZoneAwareLbSettingFailover>>,
+    /// failoverPriority is an ordered list of labels used to sort endpoints for priority-based load balancing.
+    #[serde(default, skip_serializing_if = "Option::is_none", rename = "failoverPriority")]
+    pub failover_priority: Option<Vec<String>>,
+    /// Minimum number of hosts in the upstream cluster's local region required for zone-aware load balancing to be enabled.
+    #[serde(default, skip_serializing_if = "Option::is_none", rename = "minClusterSize")]
+    pub min_cluster_size: Option<i64>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub struct DestinationRuleSubsetsTrafficPolicyPortLevelSettingsLoadBalancerZoneAwareLbSettingFailover
+{
+    /// Originating region.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from: Option<String>,
+    /// Destination region the traffic will fail over to when endpoints in the 'from' region becomes unhealthy.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to: Option<String>,
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
 pub struct DestinationRuleSubsetsTrafficPolicyPortLevelSettingsOutlierDetection {
     /// Minimum ejection duration.
@@ -915,6 +1152,13 @@ pub struct DestinationRuleSubsetsTrafficPolicyPortLevelSettingsOutlierDetection 
         rename = "consecutiveLocalOriginFailures"
     )]
     pub consecutive_local_origin_failures: Option<i64>,
+    /// The failure percentage to use when determining failure percentage-based outlier detection.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "failurePercentageThreshold"
+    )]
+    pub failure_percentage_threshold: Option<i64>,
     /// Time interval between ejection sweep analysis.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub interval: Option<String>,
@@ -932,6 +1176,13 @@ pub struct DestinationRuleSubsetsTrafficPolicyPortLevelSettingsOutlierDetection 
         rename = "minHealthPercent"
     )]
     pub min_health_percent: Option<i32>,
+    /// Specifies the HTTP response status codes that are treated as outlier detection errors.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "outlierDetectionHttpErrorCodes"
+    )]
+    pub outlier_detection_http_error_codes: Option<Vec<i64>>,
     /// Determines whether to distinguish local origin failures from external errors.
     #[serde(
         default,
@@ -951,6 +1202,13 @@ pub struct DestinationRuleSubsetsTrafficPolicyPortLevelSettingsPort {
 /// TLS related settings for connections to the upstream service.
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
 pub struct DestinationRuleSubsetsTrafficPolicyPortLevelSettingsTls {
+    /// The name of the secret or the configmap that holds CA certificates used to verify the server's certificate.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "caCertCredentialName"
+    )]
+    pub ca_cert_credential_name: Option<String>,
     /// OPTIONAL: The path to the file containing certificate authority certificates to use in verifying a presented server certificate.
     #[serde(
         default,
@@ -1039,6 +1297,13 @@ pub enum DestinationRuleSubsetsTrafficPolicyProxyProtocolVersion {
 /// Specifies a limit on concurrent retries in relation to the number of active requests.
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
 pub struct DestinationRuleSubsetsTrafficPolicyRetryBudget {
+    /// Specifies the duration in which requests will be considered when calculating the budget for retries.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "budgetInterval"
+    )]
+    pub budget_interval: Option<String>,
     /// Specifies the minimum retry concurrency allowed for the retry budget.
     #[serde(
         default,
@@ -1054,6 +1319,13 @@ pub struct DestinationRuleSubsetsTrafficPolicyRetryBudget {
 /// TLS related settings for connections to the upstream service.
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
 pub struct DestinationRuleSubsetsTrafficPolicyTls {
+    /// The name of the secret or the configmap that holds CA certificates used to verify the server's certificate.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "caCertCredentialName"
+    )]
+    pub ca_cert_credential_name: Option<String>,
     /// OPTIONAL: The path to the file containing certificate authority certificates to use in verifying a presented server certificate.
     #[serde(
         default,
@@ -1216,6 +1488,13 @@ pub struct DestinationRuleTrafficPolicyConnectionPoolHttp {
         rename = "http1MaxPendingRequests"
     )]
     pub http1_max_pending_requests: Option<i32>,
+    /// Configure HTTP/2 PING frames for upstream connections.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "http2KeepAlive"
+    )]
+    pub http2_keep_alive: Option<DestinationRuleTrafficPolicyConnectionPoolHttpHttp2KeepAlive>,
     /// Maximum number of active requests to a destination.
     #[serde(
         default,
@@ -1269,6 +1548,17 @@ pub enum DestinationRuleTrafficPolicyConnectionPoolHttpH2UpgradePolicy {
     DoNotUpgrade,
     #[serde(rename = "UPGRADE")]
     Upgrade,
+}
+
+/// Configure HTTP/2 PING frames for upstream connections.
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub struct DestinationRuleTrafficPolicyConnectionPoolHttpHttp2KeepAlive {
+    /// Send HTTP/2 PING frames at this interval.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub interval: Option<String>,
+    /// How long to wait for a response to an HTTP/2 PING frame before closing the connection.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timeout: Option<String>,
 }
 
 /// Settings common to both HTTP and TCP upstream connections.
@@ -1328,19 +1618,28 @@ pub struct DestinationRuleTrafficPolicyConnectionPoolTcpTcpKeepalive {
 /// Settings controlling the load balancer algorithms.
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
 pub struct DestinationRuleTrafficPolicyLoadBalancer {
+    /// Utilization-based load balancing that uses backend-reported ORCA metrics to weight endpoints by their current load.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "backendUtilization"
+    )]
+    pub backend_utilization: Option<DestinationRuleTrafficPolicyLoadBalancerBackendUtilization>,
+    /// Consistent Hash-based load balancing can be used to provide soft session affinity based on HTTP headers, cookies or other properties.
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         rename = "consistentHash"
     )]
     pub consistent_hash: Option<DestinationRuleTrafficPolicyLoadBalancerConsistentHash>,
+    /// Locality load balancer settings.
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         rename = "localityLbSetting"
     )]
     pub locality_lb_setting: Option<DestinationRuleTrafficPolicyLoadBalancerLocalityLbSetting>,
-    ///
+    /// Standard load balancing algorithms that require no tuning.
     ///
     /// Valid Options: LEAST_CONN, RANDOM, PASSTHROUGH, ROUND_ROBIN, LEAST_REQUEST
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1355,8 +1654,56 @@ pub struct DestinationRuleTrafficPolicyLoadBalancer {
         rename = "warmupDurationSecs"
     )]
     pub warmup_duration_secs: Option<String>,
+    /// Zone Aware load balancer settings.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "zoneAwareLbSetting"
+    )]
+    pub zone_aware_lb_setting: Option<DestinationRuleTrafficPolicyLoadBalancerZoneAwareLbSetting>,
 }
 
+/// Utilization-based load balancing that uses backend-reported ORCA metrics to weight endpoints by their current load.
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub struct DestinationRuleTrafficPolicyLoadBalancerBackendUtilization {
+    /// Additional penalty applied to endpoints that return errors, expressed as a percentage of the utilization.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "errorUtilizationPenaltyPercent"
+    )]
+    pub error_utilization_penalty_percent: Option<i64>,
+    /// Custom ORCA metric names used to compute utilization.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "metricNamesForComputingUtilization"
+    )]
+    pub metric_names_for_computing_utilization: Option<Vec<String>>,
+    /// If an endpoint stops reporting utilization metrics for this long, its reported weight is discarded and it reverts to the default (equal) weight.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "weightExpirationPeriod"
+    )]
+    pub weight_expiration_period: Option<String>,
+    /// Duration after an endpoint first reports metrics before its weight is trusted.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "weightStabilizationPeriod"
+    )]
+    pub weight_stabilization_period: Option<String>,
+    /// How often the load balancer recomputes endpoint weights from the latest reported utilization data.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "weightUpdatePeriod"
+    )]
+    pub weight_update_period: Option<String>,
+}
+
+/// Consistent Hash-based load balancing can be used to provide soft session affinity based on HTTP headers, cookies or other properties.
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
 pub struct DestinationRuleTrafficPolicyLoadBalancerConsistentHash {
     /// Hash based on HTTP cookie.
@@ -1448,6 +1795,7 @@ pub struct DestinationRuleTrafficPolicyLoadBalancerConsistentHashRingHash {
     pub minimum_ring_size: Option<i64>,
 }
 
+/// Locality load balancer settings.
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
 pub struct DestinationRuleTrafficPolicyLoadBalancerLocalityLbSetting {
     /// Optional: only one of distribute, failover or failoverPriority can be set.
@@ -1521,6 +1869,41 @@ pub struct DestinationRuleTrafficPolicyLoadBalancerWarmup {
     pub minimum_percent: Option<f64>,
 }
 
+/// Zone Aware load balancer settings.
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub struct DestinationRuleTrafficPolicyLoadBalancerZoneAwareLbSetting {
+    /// Enable zone aware load balancing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub enabled: Option<bool>,
+    /// Optional.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub failover: Option<Vec<DestinationRuleTrafficPolicyLoadBalancerZoneAwareLbSettingFailover>>,
+    /// failoverPriority is an ordered list of labels used to sort endpoints for priority-based load balancing.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "failoverPriority"
+    )]
+    pub failover_priority: Option<Vec<String>>,
+    /// Minimum number of hosts in the upstream cluster's local region required for zone-aware load balancing to be enabled.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "minClusterSize"
+    )]
+    pub min_cluster_size: Option<i64>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub struct DestinationRuleTrafficPolicyLoadBalancerZoneAwareLbSettingFailover {
+    /// Originating region.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from: Option<String>,
+    /// Destination region the traffic will fail over to when endpoints in the 'from' region becomes unhealthy.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to: Option<String>,
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
 pub struct DestinationRuleTrafficPolicyOutlierDetection {
     /// Minimum ejection duration.
@@ -1557,6 +1940,13 @@ pub struct DestinationRuleTrafficPolicyOutlierDetection {
         rename = "consecutiveLocalOriginFailures"
     )]
     pub consecutive_local_origin_failures: Option<i64>,
+    /// The failure percentage to use when determining failure percentage-based outlier detection.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "failurePercentageThreshold"
+    )]
+    pub failure_percentage_threshold: Option<i64>,
     /// Time interval between ejection sweep analysis.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub interval: Option<String>,
@@ -1574,6 +1964,13 @@ pub struct DestinationRuleTrafficPolicyOutlierDetection {
         rename = "minHealthPercent"
     )]
     pub min_health_percent: Option<i32>,
+    /// Specifies the HTTP response status codes that are treated as outlier detection errors.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "outlierDetectionHttpErrorCodes"
+    )]
+    pub outlier_detection_http_error_codes: Option<Vec<i64>>,
     /// Determines whether to distinguish local origin failures from external errors.
     #[serde(
         default,
@@ -1642,6 +2039,14 @@ pub struct DestinationRuleTrafficPolicyPortLevelSettingsConnectionPoolHttp {
         rename = "http1MaxPendingRequests"
     )]
     pub http1_max_pending_requests: Option<i32>,
+    /// Configure HTTP/2 PING frames for upstream connections.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "http2KeepAlive"
+    )]
+    pub http2_keep_alive:
+        Option<DestinationRuleTrafficPolicyPortLevelSettingsConnectionPoolHttpHttp2KeepAlive>,
     /// Maximum number of active requests to a destination.
     #[serde(
         default,
@@ -1695,6 +2100,17 @@ pub enum DestinationRuleTrafficPolicyPortLevelSettingsConnectionPoolHttpH2Upgrad
     DoNotUpgrade,
     #[serde(rename = "UPGRADE")]
     Upgrade,
+}
+
+/// Configure HTTP/2 PING frames for upstream connections.
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub struct DestinationRuleTrafficPolicyPortLevelSettingsConnectionPoolHttpHttp2KeepAlive {
+    /// Send HTTP/2 PING frames at this interval.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub interval: Option<String>,
+    /// How long to wait for a response to an HTTP/2 PING frame before closing the connection.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timeout: Option<String>,
 }
 
 /// Settings common to both HTTP and TCP upstream connections.
@@ -1755,6 +2171,15 @@ pub struct DestinationRuleTrafficPolicyPortLevelSettingsConnectionPoolTcpTcpKeep
 /// Settings controlling the load balancer algorithms.
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
 pub struct DestinationRuleTrafficPolicyPortLevelSettingsLoadBalancer {
+    /// Utilization-based load balancing that uses backend-reported ORCA metrics to weight endpoints by their current load.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "backendUtilization"
+    )]
+    pub backend_utilization:
+        Option<DestinationRuleTrafficPolicyPortLevelSettingsLoadBalancerBackendUtilization>,
+    /// Consistent Hash-based load balancing can be used to provide soft session affinity based on HTTP headers, cookies or other properties.
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -1762,6 +2187,7 @@ pub struct DestinationRuleTrafficPolicyPortLevelSettingsLoadBalancer {
     )]
     pub consistent_hash:
         Option<DestinationRuleTrafficPolicyPortLevelSettingsLoadBalancerConsistentHash>,
+    /// Locality load balancer settings.
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -1769,7 +2195,7 @@ pub struct DestinationRuleTrafficPolicyPortLevelSettingsLoadBalancer {
     )]
     pub locality_lb_setting:
         Option<DestinationRuleTrafficPolicyPortLevelSettingsLoadBalancerLocalityLbSetting>,
-    ///
+    /// Standard load balancing algorithms that require no tuning.
     ///
     /// Valid Options: LEAST_CONN, RANDOM, PASSTHROUGH, ROUND_ROBIN, LEAST_REQUEST
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1784,8 +2210,57 @@ pub struct DestinationRuleTrafficPolicyPortLevelSettingsLoadBalancer {
         rename = "warmupDurationSecs"
     )]
     pub warmup_duration_secs: Option<String>,
+    /// Zone Aware load balancer settings.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "zoneAwareLbSetting"
+    )]
+    pub zone_aware_lb_setting:
+        Option<DestinationRuleTrafficPolicyPortLevelSettingsLoadBalancerZoneAwareLbSetting>,
 }
 
+/// Utilization-based load balancing that uses backend-reported ORCA metrics to weight endpoints by their current load.
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub struct DestinationRuleTrafficPolicyPortLevelSettingsLoadBalancerBackendUtilization {
+    /// Additional penalty applied to endpoints that return errors, expressed as a percentage of the utilization.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "errorUtilizationPenaltyPercent"
+    )]
+    pub error_utilization_penalty_percent: Option<i64>,
+    /// Custom ORCA metric names used to compute utilization.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "metricNamesForComputingUtilization"
+    )]
+    pub metric_names_for_computing_utilization: Option<Vec<String>>,
+    /// If an endpoint stops reporting utilization metrics for this long, its reported weight is discarded and it reverts to the default (equal) weight.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "weightExpirationPeriod"
+    )]
+    pub weight_expiration_period: Option<String>,
+    /// Duration after an endpoint first reports metrics before its weight is trusted.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "weightStabilizationPeriod"
+    )]
+    pub weight_stabilization_period: Option<String>,
+    /// How often the load balancer recomputes endpoint weights from the latest reported utilization data.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "weightUpdatePeriod"
+    )]
+    pub weight_update_period: Option<String>,
+}
+
+/// Consistent Hash-based load balancing can be used to provide soft session affinity based on HTTP headers, cookies or other properties.
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
 pub struct DestinationRuleTrafficPolicyPortLevelSettingsLoadBalancerConsistentHash {
     /// Hash based on HTTP cookie.
@@ -1880,6 +2355,7 @@ pub struct DestinationRuleTrafficPolicyPortLevelSettingsLoadBalancerConsistentHa
     pub minimum_ring_size: Option<i64>,
 }
 
+/// Locality load balancer settings.
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
 pub struct DestinationRuleTrafficPolicyPortLevelSettingsLoadBalancerLocalityLbSetting {
     /// Optional: only one of distribute, failover or failoverPriority can be set.
@@ -1956,6 +2432,43 @@ pub struct DestinationRuleTrafficPolicyPortLevelSettingsLoadBalancerWarmup {
     pub minimum_percent: Option<f64>,
 }
 
+/// Zone Aware load balancer settings.
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub struct DestinationRuleTrafficPolicyPortLevelSettingsLoadBalancerZoneAwareLbSetting {
+    /// Enable zone aware load balancing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub enabled: Option<bool>,
+    /// Optional.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub failover: Option<
+        Vec<DestinationRuleTrafficPolicyPortLevelSettingsLoadBalancerZoneAwareLbSettingFailover>,
+    >,
+    /// failoverPriority is an ordered list of labels used to sort endpoints for priority-based load balancing.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "failoverPriority"
+    )]
+    pub failover_priority: Option<Vec<String>>,
+    /// Minimum number of hosts in the upstream cluster's local region required for zone-aware load balancing to be enabled.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "minClusterSize"
+    )]
+    pub min_cluster_size: Option<i64>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub struct DestinationRuleTrafficPolicyPortLevelSettingsLoadBalancerZoneAwareLbSettingFailover {
+    /// Originating region.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from: Option<String>,
+    /// Destination region the traffic will fail over to when endpoints in the 'from' region becomes unhealthy.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to: Option<String>,
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
 pub struct DestinationRuleTrafficPolicyPortLevelSettingsOutlierDetection {
     /// Minimum ejection duration.
@@ -1992,6 +2505,13 @@ pub struct DestinationRuleTrafficPolicyPortLevelSettingsOutlierDetection {
         rename = "consecutiveLocalOriginFailures"
     )]
     pub consecutive_local_origin_failures: Option<i64>,
+    /// The failure percentage to use when determining failure percentage-based outlier detection.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "failurePercentageThreshold"
+    )]
+    pub failure_percentage_threshold: Option<i64>,
     /// Time interval between ejection sweep analysis.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub interval: Option<String>,
@@ -2009,6 +2529,13 @@ pub struct DestinationRuleTrafficPolicyPortLevelSettingsOutlierDetection {
         rename = "minHealthPercent"
     )]
     pub min_health_percent: Option<i32>,
+    /// Specifies the HTTP response status codes that are treated as outlier detection errors.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "outlierDetectionHttpErrorCodes"
+    )]
+    pub outlier_detection_http_error_codes: Option<Vec<i64>>,
     /// Determines whether to distinguish local origin failures from external errors.
     #[serde(
         default,
@@ -2028,6 +2555,13 @@ pub struct DestinationRuleTrafficPolicyPortLevelSettingsPort {
 /// TLS related settings for connections to the upstream service.
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
 pub struct DestinationRuleTrafficPolicyPortLevelSettingsTls {
+    /// The name of the secret or the configmap that holds CA certificates used to verify the server's certificate.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "caCertCredentialName"
+    )]
+    pub ca_cert_credential_name: Option<String>,
     /// OPTIONAL: The path to the file containing certificate authority certificates to use in verifying a presented server certificate.
     #[serde(
         default,
@@ -2116,6 +2650,13 @@ pub enum DestinationRuleTrafficPolicyProxyProtocolVersion {
 /// Specifies a limit on concurrent retries in relation to the number of active requests.
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
 pub struct DestinationRuleTrafficPolicyRetryBudget {
+    /// Specifies the duration in which requests will be considered when calculating the budget for retries.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "budgetInterval"
+    )]
+    pub budget_interval: Option<String>,
     /// Specifies the minimum retry concurrency allowed for the retry budget.
     #[serde(
         default,
@@ -2131,6 +2672,13 @@ pub struct DestinationRuleTrafficPolicyRetryBudget {
 /// TLS related settings for connections to the upstream service.
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
 pub struct DestinationRuleTrafficPolicyTls {
+    /// The name of the secret or the configmap that holds CA certificates used to verify the server's certificate.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "caCertCredentialName"
+    )]
+    pub ca_cert_credential_name: Option<String>,
     /// OPTIONAL: The path to the file containing certificate authority certificates to use in verifying a presented server certificate.
     #[serde(
         default,

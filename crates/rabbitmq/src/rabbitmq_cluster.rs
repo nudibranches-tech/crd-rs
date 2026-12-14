@@ -6189,6 +6189,10 @@ pub struct RabbitmqClusterStatus {
         rename = "quorumStatus"
     )]
     pub quorum_status: Option<String>,
+    /// Replicas is the number of RabbitMQ pods currently running, as reported by
+    /// the StatefulSet. It backs the status of the /scale subresource.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub replicas: Option<i32>,
 }
 
 /// Binding exposes a secret containing the binding information for this

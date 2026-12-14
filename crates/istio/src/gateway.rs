@@ -66,6 +66,13 @@ pub struct GatewayServersPort {
 /// Set of TLS related options that govern the server's behavior.
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
 pub struct GatewayServersTls {
+    /// Optional: If specified, the ALPN protocols advertised by the proxy during the TLS handshake are overridden with this list.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "alpnProtocols"
+    )]
+    pub alpn_protocols: Option<Vec<String>>,
     /// For mutual TLS, the name of the secret or the configmap that holds CA certificates.
     #[serde(
         default,
@@ -104,6 +111,13 @@ pub struct GatewayServersTls {
         rename = "credentialNames"
     )]
     pub credential_names: Option<Vec<String>>,
+    /// Optional: If specified, only support the specified ecdh curves.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "ecdhCurves"
+    )]
+    pub ecdh_curves: Option<Vec<String>>,
     /// If set to true, the load balancer will send a 301 redirect for all http connections, asking the clients to use HTTPS.
     #[serde(
         default,
@@ -111,6 +125,13 @@ pub struct GatewayServersTls {
         rename = "httpsRedirect"
     )]
     pub https_redirect: Option<bool>,
+    /// Optional: If set to true, the proxy will try to validate the certificate, but even if the validation fails, it will allow the connection through.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "insecureSkipVerify"
+    )]
+    pub insecure_skip_verify: Option<bool>,
     /// Optional: Maximum TLS protocol version.
     ///
     /// Valid Options: TLS_AUTO, TLSV1_0, TLSV1_1, TLSV1_2, TLSV1_3
