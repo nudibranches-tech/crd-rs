@@ -122,6 +122,17 @@ pub struct ClusterSpec {
         rename = "imagePullSecrets"
     )]
     pub image_pull_secrets: Option<Vec<ClusterImagePullSecrets>>,
+    /// The time in seconds that is allowed for a PostgreSQL instance to stop
+    /// after an immediate shutdown request (used, for example, when a primary
+    /// must step down and cannot wait for a graceful shutdown). Once this time
+    /// has passed with PostgreSQL still running, the instance is considered
+    /// unresponsive. Default value is 30 seconds.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "immediateShutdownTimeout"
+    )]
+    pub immediate_shutdown_timeout: Option<i32>,
     /// Metadata that will be inherited by all objects related to the Cluster
     #[serde(
         default,
@@ -150,6 +161,9 @@ pub struct ClusterSpec {
     /// The target value for the synchronous replication quorum, that can be
     /// decreased if the number of ready standbys is lower than this.
     /// Undefined or 0 disable synchronous replication.
+    ///
+    /// Deprecated: this field will be removed in CloudNativePG 1.33.0.
+    /// Use `.spec.postgresql.synchronous` instead.
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -159,6 +173,9 @@ pub struct ClusterSpec {
     /// Minimum number of instances required in synchronous replication with the
     /// primary. Undefined or 0 allow writes to complete when no standby is
     /// available.
+    ///
+    /// Deprecated: this field will be removed in CloudNativePG 1.33.0.
+    /// Use `.spec.postgresql.synchronous` instead.
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -284,6 +301,15 @@ pub struct ClusterSpec {
     /// for more information.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resources: Option<ClusterResources>,
+    /// How changes to `resources` reach running instances: `recreate`
+    /// (default) rolls the Pods, `inPlace` resizes them when possible and
+    /// rolls them otherwise. `inPlace` requires Kubernetes 1.33 or later.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "resourcesUpdateStrategy"
+    )]
+    pub resources_update_strategy: Option<ClusterResourcesUpdateStrategy>,
     /// If specified, the pod will be dispatched by specified Kubernetes
     /// scheduler. If not specified, the pod will be dispatched by the default
     /// scheduler. More info:
@@ -332,7 +358,9 @@ pub struct ClusterSpec {
     pub service_account_template: Option<ClusterServiceAccountTemplate>,
     /// The time in seconds that controls the window of time reserved for the smart shutdown of Postgres to complete.
     /// Make sure you reserve enough time for the operator to request a fast shutdown of Postgres
-    /// (that is: `stopDelay` - `smartShutdownTimeout`). Default is 180 seconds.
+    /// (that is: `stopDelay` - `smartShutdownTimeout`). The default is 0 seconds, which
+    /// skips the smart shutdown and requests a fast shutdown right away.
+    /// Before version 1.31, the default was 180 seconds.
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -1914,6 +1942,17 @@ pub struct ClusterBootstrap {
 /// Bootstrap the cluster via initdb
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
 pub struct ClusterBootstrapInitdb {
+    /// Allows the `PUBLIC` pseudo-role to keep the `CONNECT` privilege on the
+    /// `postgres` database, as PostgreSQL grants it by default. When `false`
+    /// (the default), the operator revokes it when the cluster is bootstrapped.
+    /// It only applies when the cluster is bootstrapped with `initdb`: the
+    /// privileges of existing databases are never changed.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "allowPublicConnectToPostgres"
+    )]
+    pub allow_public_connect_to_postgres: Option<bool>,
     /// Specifies the locale name when the builtin provider is used.
     /// This option requires `localeProvider` to be set to `builtin`.
     /// Available from PostgreSQL 17.
@@ -2332,6 +2371,20 @@ pub struct ClusterBootstrapInitdbSecret {
 /// PostgreSQL instance
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
 pub struct ClusterBootstrapPgBasebackup {
+    /// List of custom options to pass to the `pg_basebackup` command.
+    ///
+    /// IMPORTANT: Use with caution. The operator rejects the options it relies on,
+    /// as listed in the bootstrap documentation, but it does not validate the
+    /// others, and some of them may still interfere with its intended
+    /// functionality or design.
+    /// You are responsible for ensuring that the provided options are compatible
+    /// with your environment and PostgreSQL version.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "additionalArgs"
+    )]
+    pub additional_args: Option<Vec<String>>,
     /// Name of the database used by the application. Default: `app`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub database: Option<String>,
@@ -2346,6 +2399,14 @@ pub struct ClusterBootstrapPgBasebackup {
     pub secret: Option<ClusterBootstrapPgBasebackupSecret>,
     /// The name of the server of which we need to take a physical backup
     pub source: String,
+    /// Maps each tablespace declared in `spec.tablespaces` to its location
+    /// in the source instance.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "tablespaceMapping"
+    )]
+    pub tablespace_mapping: Option<Vec<ClusterBootstrapPgBasebackupTablespaceMapping>>,
 }
 
 /// Name of the secret containing the initial credentials for the
@@ -2355,6 +2416,19 @@ pub struct ClusterBootstrapPgBasebackup {
 pub struct ClusterBootstrapPgBasebackupSecret {
     /// Name of the referent.
     pub name: String,
+}
+
+/// TablespaceMappingEntry maps a tablespace managed by CloudNativePG to the
+/// location of the same tablespace in the source instance of a `pg_basebackup`
+/// bootstrap.
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub struct ClusterBootstrapPgBasebackupTablespaceMapping {
+    /// Name of the tablespace, as declared in `spec.tablespaces`.
+    pub name: String,
+    /// Absolute path of the tablespace in the source instance. It must not
+    /// contain the `=` or `\` characters and must be unique among the entries.
+    #[serde(rename = "sourceLocation")]
+    pub source_location: String,
 }
 
 /// Bootstrap the cluster from a backup
@@ -3989,6 +4063,10 @@ pub struct ClusterManagedRoles {
     pub superuser: Option<bool>,
     /// Date and time after which the role's password is no longer valid.
     /// When omitted, the password will never expire (default).
+    /// On a `DatabaseRole` whose password the operator generates with a
+    /// `password.duration`, this is controlled by the operator instead: the role
+    /// is valid until the generated password expires, and setting `validUntil`
+    /// explicitly is rejected.
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -5206,6 +5284,12 @@ pub struct ClusterPostgresql {
     pub shared_preload_libraries: Option<Vec<String>>,
     /// Requirements to be met by sync replicas. This will affect how the "synchronous_standby_names" parameter will be
     /// set up.
+    ///
+    /// This field only applies to the legacy synchronous replication method.
+    ///
+    /// Deprecated: this field will be removed in CloudNativePG 1.33.0, along
+    /// with the method. Use the failure domain options of
+    /// `.spec.postgresql.synchronous` instead.
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -5396,6 +5480,12 @@ pub enum ClusterPostgresqlLdapScheme {
 
 /// Requirements to be met by sync replicas. This will affect how the "synchronous_standby_names" parameter will be
 /// set up.
+///
+/// This field only applies to the legacy synchronous replication method.
+///
+/// Deprecated: this field will be removed in CloudNativePG 1.33.0, along
+/// with the method. Use the failure domain options of
+/// `.spec.postgresql.synchronous` instead.
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
 pub struct ClusterPostgresqlSyncReplicaElectionConstraint {
     /// This flag enables the constraints for sync replicas
@@ -5448,9 +5538,52 @@ pub struct ClusterPostgresqlSynchronous {
     /// servers, accepting 'any' (quorum-based synchronous replication) or
     /// 'first' (priority-based synchronous replication) as values.
     pub method: ClusterPostgresqlSynchronousMethod,
+    /// NodeFailureDomainKeys is a list of Node label keys used to define
+    /// failure domains. The values are read exclusively from the labels of the
+    /// Node hosting each instance Pod: when a Node cannot be found (for
+    /// example, drained or deleted after the Pod was scheduled), the whole
+    /// topology extraction fails and the constraint is not applied. When set,
+    /// the operator selects synchronous replicas from instances running on
+    /// nodes whose label values differ from the primary's node for all the
+    /// specified keys, so that synchronous replication spans failure domains
+    /// such as availability zones or regions.
+    /// When the replicas in failure domains different from the primary's are
+    /// not enough to satisfy the configured number of synchronous standbys,
+    /// the constraint is not applied and synchronous replicas are selected as
+    /// if this field were not set.
+    /// Mutually exclusive with `podFailureDomainKeys`.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "nodeFailureDomainKeys"
+    )]
+    pub node_failure_domain_keys: Option<Vec<String>>,
     /// Specifies the number of synchronous standby servers that
     /// transactions must wait for responses from.
     pub number: i64,
+    /// PodFailureDomainKeys is a list of Pod label keys used to define failure
+    /// domains. The values are read exclusively from the labels of each
+    /// instance Pod: a listed label that is not present on the Pod makes the
+    /// whole topology extraction fail, so that the constraint is not applied,
+    /// and the Node hosting the Pod is never consulted. When
+    /// set, the operator selects synchronous replicas from instances whose
+    /// label values differ from the primary's for all the specified keys, so
+    /// that synchronous replication spans failure domains such as availability
+    /// zones or regions. Starting from Kubernetes 1.35, the
+    /// `topology.kubernetes.io/zone` and `topology.kubernetes.io/region`
+    /// labels are automatically copied from the Node onto each Pod at
+    /// scheduling time.
+    /// When the replicas in failure domains different from the primary's are
+    /// not enough to satisfy the configured number of synchronous standbys,
+    /// the constraint is not applied and synchronous replicas are selected as
+    /// if this field were not set.
+    /// Mutually exclusive with `nodeFailureDomainKeys`.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "podFailureDomainKeys"
+    )]
+    pub pod_failure_domain_keys: Option<Vec<String>>,
     /// A user-defined list of application names to be added to
     /// `synchronous_standby_names` after local cluster pods (the order is
     /// only useful for priority-based synchronous replication).
@@ -5590,13 +5723,13 @@ pub struct ClusterProbesLiveness {
         rename = "initialDelaySeconds"
     )]
     pub initial_delay_seconds: Option<i32>,
-    /// Configure the feature that extends the liveness probe for a primary
-    /// instance. In addition to the basic checks, this reports whether the
-    /// primary is isolated from the Kubernetes API server and from its
-    /// replicas, so the kubelet restarts it through the normal
-    /// container-termination path (a smart shutdown, bounded by
-    /// `.spec.smartShutdownTimeout`) when a network partition or API
-    /// unavailability is detected. Enabled by default.
+    /// Configure the primary isolation check, which stops a primary whose
+    /// primary lease has gone past its renew deadline without a successful
+    /// renewal, when at least one other instance is unreachable or names a
+    /// different target primary, so that it stops accepting writes it can no
+    /// longer safely serve. Its reaction time is set by the `primaryLease`
+    /// timings and by `requestTimeout`, not by the liveness probe settings this
+    /// stanza lives under. Enabled by default.
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -5646,13 +5779,13 @@ pub struct ClusterProbesLiveness {
     pub timeout_seconds: Option<i32>,
 }
 
-/// Configure the feature that extends the liveness probe for a primary
-/// instance. In addition to the basic checks, this reports whether the
-/// primary is isolated from the Kubernetes API server and from its
-/// replicas, so the kubelet restarts it through the normal
-/// container-termination path (a smart shutdown, bounded by
-/// `.spec.smartShutdownTimeout`) when a network partition or API
-/// unavailability is detected. Enabled by default.
+/// Configure the primary isolation check, which stops a primary whose
+/// primary lease has gone past its renew deadline without a successful
+/// renewal, when at least one other instance is unreachable or names a
+/// different target primary, so that it stops accepting writes it can no
+/// longer safely serve. Its reaction time is set by the `primaryLease`
+/// timings and by `requestTimeout`, not by the liveness probe settings this
+/// stanza lives under. Enabled by default.
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
 pub struct ClusterProbesLivenessIsolationCheck {
     /// Timeout in milliseconds for connections during the primary isolation check
@@ -5662,7 +5795,9 @@ pub struct ClusterProbesLivenessIsolationCheck {
         rename = "connectionTimeout"
     )]
     pub connection_timeout: Option<i64>,
-    /// Whether primary isolation checking is enabled for the liveness probe
+    /// Whether primary isolation checking is enabled. When disabled, an
+    /// isolated primary is not stopped, but a primary that reaches a peer
+    /// reporting a different target primary still is.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enabled: Option<bool>,
     /// Timeout in milliseconds for requests during the primary isolation check
@@ -6541,6 +6676,16 @@ pub struct ClusterResourcesClaims {
     /// only the result of this request.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub request: Option<String>,
+}
+
+/// Specification of the desired behavior of the cluster.
+/// More info: <https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#spec-and-status>
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub enum ClusterResourcesUpdateStrategy {
+    #[serde(rename = "recreate")]
+    Recreate,
+    #[serde(rename = "inPlace")]
+    InPlace,
 }
 
 /// The SeccompProfile applied to every Pod and Container.
@@ -7897,6 +8042,19 @@ pub struct ClusterStatus {
         rename = "demotionToken"
     )]
     pub demotion_token: Option<String>,
+    /// DivergedInstances reports the non-primary instances that replayed WAL
+    /// past the point where the current primary's timeline forked away from
+    /// theirs, so they can never follow it again. Each instance detects this
+    /// from its own pg_wal. The operator fences it and drops its replication
+    /// slot on the primary. The entry is removed when the instance stops
+    /// reporting a divergence or, once parked, when its PGDATA PVC is replaced
+    /// or removed.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "divergedInstances"
+    )]
+    pub diverged_instances: Option<BTreeMap<String, ClusterStatusDivergedInstances>>,
     /// The first recoverability point, stored as a date in RFC3339 format.
     /// This field is calculated from the content of FirstRecoverabilityPointByMethod.
     ///
@@ -8259,6 +8417,60 @@ pub struct ClusterStatusConfigMapResourceVersion {
     /// Map keys are the config map names, map values are the versions
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub metrics: Option<BTreeMap<String, String>>,
+}
+
+/// DivergedInstances reports the non-primary instances that replayed WAL
+/// past the point where the current primary's timeline forked away from
+/// theirs, so they can never follow it again. Each instance detects this
+/// from its own pg_wal. The operator fences it and drops its replication
+/// slot on the primary. The entry is removed when the instance stops
+/// reporting a divergence or, once parked, when its PGDATA PVC is replaced
+/// or removed.
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub struct ClusterStatusDivergedInstances {
+    /// DetectedAt is when the divergence was first reported.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "detectedAt"
+    )]
+    pub detected_at: Option<String>,
+    /// ForkLSN is where PrimaryTimeLineID forked away from TimeLineID. Empty
+    /// when TimeLineID is not an ancestor of PrimaryTimeLineID at all.
+    #[serde(default, skip_serializing_if = "Option::is_none", rename = "forkLSN")]
+    pub fork_lsn: Option<String>,
+    /// Parked is true once the operator has recorded the PGDATA PVC of the
+    /// instance and keeps the instance fenced.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parked: Option<bool>,
+    /// PrimaryTimeLineID is the newest timeline the instance had learned
+    /// about from the primary, and could not switch to, when the divergence
+    /// was first reported.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "primaryTimeLineID"
+    )]
+    pub primary_time_line_id: Option<i64>,
+    /// PVCUID is the UID of the instance's PGDATA PersistentVolumeClaim when
+    /// it was parked. A different UID means the data was rebuilt, for example
+    /// by `kubectl cnpg destroy`. A Pod recreated over the same PVC stays
+    /// contained.
+    #[serde(default, skip_serializing_if = "Option::is_none", rename = "pvcUID")]
+    pub pvc_uid: Option<String>,
+    /// ReplayLSN is how far the instance had replayed when the divergence
+    /// was first reported. Together with ForkLSN it bounds the WAL
+    /// (ForkLSN, ReplayLSN] the instance held that the primary did not.
+    #[serde(default, skip_serializing_if = "Option::is_none", rename = "replayLSN")]
+    pub replay_lsn: Option<String>,
+    /// TimeLineID is the timeline of the WAL the instance held when the
+    /// divergence was first reported.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "timeLineID"
+    )]
+    pub time_line_id: Option<i64>,
 }
 
 /// The reported state of the instances during the last reconciliation loop

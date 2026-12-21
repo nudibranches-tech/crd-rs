@@ -321,12 +321,17 @@ pub struct CiliumNetworkPolicyEgressToCidrSet {
         rename = "cidrGroupSelector"
     )]
     pub cidr_group_selector: Option<CiliumNetworkPolicyEgressToCidrSetCidrGroupSelector>,
-    /// ExceptCIDRs is a list of IP blocks which the endpoint subject to the rule
-    /// is not allowed to initiate connections to. These CIDR prefixes should be
-    /// contained within Cidr, using ExceptCIDRs together with CIDRGroupRef is not
-    /// supported yet.
-    /// These exceptions are only applied to the Cidr in this CIDRRule, and do not
-    /// apply to any other CIDR prefixes in any other CIDRRules.
+    /// ExceptCIDRs is a list of IP blocks that this rule does not match, even
+    /// though they fall within Cidr or the selected CiliumCIDRGroups.
+    ///
+    /// With Cidr, each entry must be contained within the prefix.
+    /// With CIDRGroupRef or CIDRGroupSelector, the entries are removed from
+    /// every selected group without strict validation against prefixes in
+    /// referenced objects: an entry outside the groups has no effect,
+    /// and an entry that covers a group CIDR removes all of it.
+    ///
+    /// Exceptions apply only to this CIDRRule. Other rules can still match the
+    /// same IP blocks.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub except: Option<Vec<String>>,
 }
@@ -700,7 +705,8 @@ pub struct CiliumNetworkPolicyEgressToPortsOriginatingTlsSecret {
 /// PortProtocol specifies an L4 port with an optional transport protocol
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
 pub struct CiliumNetworkPolicyEgressToPortsPorts {
-    /// EndPort can only be an L4 port number.
+    /// A nonzero EndPort specifies the inclusive end of a range.
+    /// It requires a numeric Port and must be greater than or equal to Port.
     #[serde(default, skip_serializing_if = "Option::is_none", rename = "endPort")]
     pub end_port: Option<i32>,
     /// Port can be an L4 port number, or a name in the form of "http"
@@ -1237,12 +1243,17 @@ pub struct CiliumNetworkPolicyEgressDenyToCidrSet {
         rename = "cidrGroupSelector"
     )]
     pub cidr_group_selector: Option<CiliumNetworkPolicyEgressDenyToCidrSetCidrGroupSelector>,
-    /// ExceptCIDRs is a list of IP blocks which the endpoint subject to the rule
-    /// is not allowed to initiate connections to. These CIDR prefixes should be
-    /// contained within Cidr, using ExceptCIDRs together with CIDRGroupRef is not
-    /// supported yet.
-    /// These exceptions are only applied to the Cidr in this CIDRRule, and do not
-    /// apply to any other CIDR prefixes in any other CIDRRules.
+    /// ExceptCIDRs is a list of IP blocks that this rule does not match, even
+    /// though they fall within Cidr or the selected CiliumCIDRGroups.
+    ///
+    /// With Cidr, each entry must be contained within the prefix.
+    /// With CIDRGroupRef or CIDRGroupSelector, the entries are removed from
+    /// every selected group without strict validation against prefixes in
+    /// referenced objects: an entry outside the groups has no effect,
+    /// and an entry that covers a group CIDR removes all of it.
+    ///
+    /// Exceptions apply only to this CIDRRule. Other rules can still match the
+    /// same IP blocks.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub except: Option<Vec<String>>,
 }
@@ -1448,7 +1459,8 @@ pub struct CiliumNetworkPolicyEgressDenyToPorts {
 /// PortProtocol specifies an L4 port with an optional transport protocol
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
 pub struct CiliumNetworkPolicyEgressDenyToPortsPorts {
-    /// EndPort can only be an L4 port number.
+    /// A nonzero EndPort specifies the inclusive end of a range.
+    /// It requires a numeric Port and must be greater than or equal to Port.
     #[serde(default, skip_serializing_if = "Option::is_none", rename = "endPort")]
     pub end_port: Option<i32>,
     /// Port can be an L4 port number, or a name in the form of "http"
@@ -1841,12 +1853,17 @@ pub struct CiliumNetworkPolicyIngressFromCidrSet {
         rename = "cidrGroupSelector"
     )]
     pub cidr_group_selector: Option<CiliumNetworkPolicyIngressFromCidrSetCidrGroupSelector>,
-    /// ExceptCIDRs is a list of IP blocks which the endpoint subject to the rule
-    /// is not allowed to initiate connections to. These CIDR prefixes should be
-    /// contained within Cidr, using ExceptCIDRs together with CIDRGroupRef is not
-    /// supported yet.
-    /// These exceptions are only applied to the Cidr in this CIDRRule, and do not
-    /// apply to any other CIDR prefixes in any other CIDRRules.
+    /// ExceptCIDRs is a list of IP blocks that this rule does not match, even
+    /// though they fall within Cidr or the selected CiliumCIDRGroups.
+    ///
+    /// With Cidr, each entry must be contained within the prefix.
+    /// With CIDRGroupRef or CIDRGroupSelector, the entries are removed from
+    /// every selected group without strict validation against prefixes in
+    /// referenced objects: an entry outside the groups has no effect,
+    /// and an entry that covers a group CIDR removes all of it.
+    ///
+    /// Exceptions apply only to this CIDRRule. Other rules can still match the
+    /// same IP blocks.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub except: Option<Vec<String>>,
 }
@@ -2228,7 +2245,8 @@ pub struct CiliumNetworkPolicyIngressToPortsOriginatingTlsSecret {
 /// PortProtocol specifies an L4 port with an optional transport protocol
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
 pub struct CiliumNetworkPolicyIngressToPortsPorts {
-    /// EndPort can only be an L4 port number.
+    /// A nonzero EndPort specifies the inclusive end of a range.
+    /// It requires a numeric Port and must be greater than or equal to Port.
     #[serde(default, skip_serializing_if = "Option::is_none", rename = "endPort")]
     pub end_port: Option<i32>,
     /// Port can be an L4 port number, or a name in the form of "http"
@@ -2632,12 +2650,17 @@ pub struct CiliumNetworkPolicyIngressDenyFromCidrSet {
         rename = "cidrGroupSelector"
     )]
     pub cidr_group_selector: Option<CiliumNetworkPolicyIngressDenyFromCidrSetCidrGroupSelector>,
-    /// ExceptCIDRs is a list of IP blocks which the endpoint subject to the rule
-    /// is not allowed to initiate connections to. These CIDR prefixes should be
-    /// contained within Cidr, using ExceptCIDRs together with CIDRGroupRef is not
-    /// supported yet.
-    /// These exceptions are only applied to the Cidr in this CIDRRule, and do not
-    /// apply to any other CIDR prefixes in any other CIDRRules.
+    /// ExceptCIDRs is a list of IP blocks that this rule does not match, even
+    /// though they fall within Cidr or the selected CiliumCIDRGroups.
+    ///
+    /// With Cidr, each entry must be contained within the prefix.
+    /// With CIDRGroupRef or CIDRGroupSelector, the entries are removed from
+    /// every selected group without strict validation against prefixes in
+    /// referenced objects: an entry outside the groups has no effect,
+    /// and an entry that covers a group CIDR removes all of it.
+    ///
+    /// Exceptions apply only to this CIDRRule. Other rules can still match the
+    /// same IP blocks.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub except: Option<Vec<String>>,
 }
@@ -2885,7 +2908,8 @@ pub struct CiliumNetworkPolicyIngressDenyToPorts {
 /// PortProtocol specifies an L4 port with an optional transport protocol
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
 pub struct CiliumNetworkPolicyIngressDenyToPortsPorts {
-    /// EndPort can only be an L4 port number.
+    /// A nonzero EndPort specifies the inclusive end of a range.
+    /// It requires a numeric Port and must be greater than or equal to Port.
     #[serde(default, skip_serializing_if = "Option::is_none", rename = "endPort")]
     pub end_port: Option<i32>,
     /// Port can be an L4 port number, or a name in the form of "http"
@@ -3326,12 +3350,17 @@ pub struct CiliumNetworkPolicysEgressToCidrSet {
         rename = "cidrGroupSelector"
     )]
     pub cidr_group_selector: Option<CiliumNetworkPolicysEgressToCidrSetCidrGroupSelector>,
-    /// ExceptCIDRs is a list of IP blocks which the endpoint subject to the rule
-    /// is not allowed to initiate connections to. These CIDR prefixes should be
-    /// contained within Cidr, using ExceptCIDRs together with CIDRGroupRef is not
-    /// supported yet.
-    /// These exceptions are only applied to the Cidr in this CIDRRule, and do not
-    /// apply to any other CIDR prefixes in any other CIDRRules.
+    /// ExceptCIDRs is a list of IP blocks that this rule does not match, even
+    /// though they fall within Cidr or the selected CiliumCIDRGroups.
+    ///
+    /// With Cidr, each entry must be contained within the prefix.
+    /// With CIDRGroupRef or CIDRGroupSelector, the entries are removed from
+    /// every selected group without strict validation against prefixes in
+    /// referenced objects: an entry outside the groups has no effect,
+    /// and an entry that covers a group CIDR removes all of it.
+    ///
+    /// Exceptions apply only to this CIDRRule. Other rules can still match the
+    /// same IP blocks.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub except: Option<Vec<String>>,
 }
@@ -3705,7 +3734,8 @@ pub struct CiliumNetworkPolicysEgressToPortsOriginatingTlsSecret {
 /// PortProtocol specifies an L4 port with an optional transport protocol
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
 pub struct CiliumNetworkPolicysEgressToPortsPorts {
-    /// EndPort can only be an L4 port number.
+    /// A nonzero EndPort specifies the inclusive end of a range.
+    /// It requires a numeric Port and must be greater than or equal to Port.
     #[serde(default, skip_serializing_if = "Option::is_none", rename = "endPort")]
     pub end_port: Option<i32>,
     /// Port can be an L4 port number, or a name in the form of "http"
@@ -4242,12 +4272,17 @@ pub struct CiliumNetworkPolicysEgressDenyToCidrSet {
         rename = "cidrGroupSelector"
     )]
     pub cidr_group_selector: Option<CiliumNetworkPolicysEgressDenyToCidrSetCidrGroupSelector>,
-    /// ExceptCIDRs is a list of IP blocks which the endpoint subject to the rule
-    /// is not allowed to initiate connections to. These CIDR prefixes should be
-    /// contained within Cidr, using ExceptCIDRs together with CIDRGroupRef is not
-    /// supported yet.
-    /// These exceptions are only applied to the Cidr in this CIDRRule, and do not
-    /// apply to any other CIDR prefixes in any other CIDRRules.
+    /// ExceptCIDRs is a list of IP blocks that this rule does not match, even
+    /// though they fall within Cidr or the selected CiliumCIDRGroups.
+    ///
+    /// With Cidr, each entry must be contained within the prefix.
+    /// With CIDRGroupRef or CIDRGroupSelector, the entries are removed from
+    /// every selected group without strict validation against prefixes in
+    /// referenced objects: an entry outside the groups has no effect,
+    /// and an entry that covers a group CIDR removes all of it.
+    ///
+    /// Exceptions apply only to this CIDRRule. Other rules can still match the
+    /// same IP blocks.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub except: Option<Vec<String>>,
 }
@@ -4453,7 +4488,8 @@ pub struct CiliumNetworkPolicysEgressDenyToPorts {
 /// PortProtocol specifies an L4 port with an optional transport protocol
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
 pub struct CiliumNetworkPolicysEgressDenyToPortsPorts {
-    /// EndPort can only be an L4 port number.
+    /// A nonzero EndPort specifies the inclusive end of a range.
+    /// It requires a numeric Port and must be greater than or equal to Port.
     #[serde(default, skip_serializing_if = "Option::is_none", rename = "endPort")]
     pub end_port: Option<i32>,
     /// Port can be an L4 port number, or a name in the form of "http"
@@ -4847,12 +4883,17 @@ pub struct CiliumNetworkPolicysIngressFromCidrSet {
         rename = "cidrGroupSelector"
     )]
     pub cidr_group_selector: Option<CiliumNetworkPolicysIngressFromCidrSetCidrGroupSelector>,
-    /// ExceptCIDRs is a list of IP blocks which the endpoint subject to the rule
-    /// is not allowed to initiate connections to. These CIDR prefixes should be
-    /// contained within Cidr, using ExceptCIDRs together with CIDRGroupRef is not
-    /// supported yet.
-    /// These exceptions are only applied to the Cidr in this CIDRRule, and do not
-    /// apply to any other CIDR prefixes in any other CIDRRules.
+    /// ExceptCIDRs is a list of IP blocks that this rule does not match, even
+    /// though they fall within Cidr or the selected CiliumCIDRGroups.
+    ///
+    /// With Cidr, each entry must be contained within the prefix.
+    /// With CIDRGroupRef or CIDRGroupSelector, the entries are removed from
+    /// every selected group without strict validation against prefixes in
+    /// referenced objects: an entry outside the groups has no effect,
+    /// and an entry that covers a group CIDR removes all of it.
+    ///
+    /// Exceptions apply only to this CIDRRule. Other rules can still match the
+    /// same IP blocks.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub except: Option<Vec<String>>,
 }
@@ -5234,7 +5275,8 @@ pub struct CiliumNetworkPolicysIngressToPortsOriginatingTlsSecret {
 /// PortProtocol specifies an L4 port with an optional transport protocol
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
 pub struct CiliumNetworkPolicysIngressToPortsPorts {
-    /// EndPort can only be an L4 port number.
+    /// A nonzero EndPort specifies the inclusive end of a range.
+    /// It requires a numeric Port and must be greater than or equal to Port.
     #[serde(default, skip_serializing_if = "Option::is_none", rename = "endPort")]
     pub end_port: Option<i32>,
     /// Port can be an L4 port number, or a name in the form of "http"
@@ -5638,12 +5680,17 @@ pub struct CiliumNetworkPolicysIngressDenyFromCidrSet {
         rename = "cidrGroupSelector"
     )]
     pub cidr_group_selector: Option<CiliumNetworkPolicysIngressDenyFromCidrSetCidrGroupSelector>,
-    /// ExceptCIDRs is a list of IP blocks which the endpoint subject to the rule
-    /// is not allowed to initiate connections to. These CIDR prefixes should be
-    /// contained within Cidr, using ExceptCIDRs together with CIDRGroupRef is not
-    /// supported yet.
-    /// These exceptions are only applied to the Cidr in this CIDRRule, and do not
-    /// apply to any other CIDR prefixes in any other CIDRRules.
+    /// ExceptCIDRs is a list of IP blocks that this rule does not match, even
+    /// though they fall within Cidr or the selected CiliumCIDRGroups.
+    ///
+    /// With Cidr, each entry must be contained within the prefix.
+    /// With CIDRGroupRef or CIDRGroupSelector, the entries are removed from
+    /// every selected group without strict validation against prefixes in
+    /// referenced objects: an entry outside the groups has no effect,
+    /// and an entry that covers a group CIDR removes all of it.
+    ///
+    /// Exceptions apply only to this CIDRRule. Other rules can still match the
+    /// same IP blocks.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub except: Option<Vec<String>>,
 }
@@ -5892,7 +5939,8 @@ pub struct CiliumNetworkPolicysIngressDenyToPorts {
 /// PortProtocol specifies an L4 port with an optional transport protocol
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
 pub struct CiliumNetworkPolicysIngressDenyToPortsPorts {
-    /// EndPort can only be an L4 port number.
+    /// A nonzero EndPort specifies the inclusive end of a range.
+    /// It requires a numeric Port and must be greater than or equal to Port.
     #[serde(default, skip_serializing_if = "Option::is_none", rename = "endPort")]
     pub end_port: Option<i32>,
     /// Port can be an L4 port number, or a name in the form of "http"

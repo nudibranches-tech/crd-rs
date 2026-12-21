@@ -41,6 +41,7 @@ pub struct CertificateSpec {
     )]
     pub common_name: Option<String>,
     /// Requested DNS subject alternative names.
+    /// Values must be unique.
     #[serde(default, skip_serializing_if = "Option::is_none", rename = "dnsNames")]
     pub dns_names: Option<Vec<String>>,
     /// Requested 'duration' (i.e. lifetime) of the Certificate. Note that the
@@ -70,6 +71,8 @@ pub struct CertificateSpec {
     )]
     pub encode_usages_in_request: Option<bool>,
     /// Requested IP address subject alternative names.
+    /// Values must be unique. Addresses are compared by parsed value, so
+    /// equivalent spellings of one address count as duplicates.
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -221,6 +224,8 @@ pub struct CertificateSpec {
     /// Allowed values for RSA keys: SHA256WithRSA, SHA384WithRSA, SHA512WithRSA.
     /// Allowed values for ECDSA keys: ECDSAWithSHA256, ECDSAWithSHA384, ECDSAWithSHA512.
     /// Allowed values for Ed25519 keys: PureEd25519.
+    /// Must be unset for MLDSA keys: the signature algorithm follows from the
+    /// key's parameter set.
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -242,7 +247,9 @@ pub struct CertificateSpec {
     /// resources. If `encodeUsagesInRequest` is unset or set to `true`, the usages
     /// will additionally be encoded in the `request` field which contains the CSR blob.
     ///
-    /// If unset, defaults to `digital signature` and `key encipherment`.
+    /// If unset, defaults to `digital signature` and `key encipherment`, or to
+    /// `digital signature` alone for the `ECDSA`, `Ed25519` and `MLDSA` key
+    /// algorithms.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub usages: Option<Vec<String>>,
 }
@@ -531,11 +538,14 @@ pub struct CertificatePrivateKey {
     /// Algorithm is the private key algorithm of the corresponding private key
     /// for this certificate.
     ///
-    /// If provided, allowed values are either `RSA`, `ECDSA` or `Ed25519`.
+    /// If provided, allowed values are either `RSA`, `ECDSA`, `Ed25519` or
+    /// `MLDSA`. `MLDSA` requires the `MLDSAPrivateKeys` feature gate.
     /// If `algorithm` is specified and `size` is not provided,
     /// key size of 2048 will be used for `RSA` key algorithm and
-    /// key size of 256 will be used for `ECDSA` key algorithm.
+    /// key size of 384 will be used for `ECDSA` key algorithm.
     /// key size is ignored when using the `Ed25519` key algorithm.
+    /// If `algorithm` is `MLDSA` and `size` is not provided, the ML-DSA-44
+    /// parameter set will be used.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub algorithm: Option<CertificatePrivateKeyAlgorithm>,
     /// The private key cryptography standards (PKCS) encoding for this
@@ -544,6 +554,7 @@ pub struct CertificatePrivateKey {
     /// If provided, allowed values are `PKCS1` and `PKCS8` standing for PKCS#1
     /// and PKCS#8, respectively.
     /// Defaults to `PKCS1` if not specified.
+    /// `MLDSA` keys are always encoded as PKCS#8, whatever this field says.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub encoding: Option<CertificatePrivateKeyEncoding>,
     /// RotationPolicy controls how private keys should be regenerated when a
@@ -563,14 +574,23 @@ pub struct CertificatePrivateKey {
         rename = "rotationPolicy"
     )]
     pub rotation_policy: Option<CertificatePrivateKeyRotationPolicy>,
-    /// Size is the key bit size of the corresponding private key for this certificate.
+    /// Size is the key bit size of the corresponding private key for this certificate,
+    /// or the parameter set for the `MLDSA` key algorithm.
     ///
-    /// If `algorithm` is set to `RSA`, valid values are `2048`, `4096` or `8192`,
+    /// If `algorithm` is set to `RSA`, valid values are between `2048` and `8192`,
+    /// for example `2048`, `3072` or `4096`,
     /// and will default to `2048` if not specified.
     /// If `algorithm` is set to `ECDSA`, valid values are `256`, `384` or `521`,
-    /// and will default to `256` if not specified.
+    /// and will default to `384` if not specified.
     /// If `algorithm` is set to `Ed25519`, Size is ignored.
+    /// If `algorithm` is set to `MLDSA`, valid values are `44`, `65` or `87`,
+    /// selecting the ML-DSA-44, ML-DSA-65 or ML-DSA-87 parameter set, and will
+    /// default to `44` if not specified.
     /// No other values are allowed.
+    ///
+    /// Default sizes are subject to change. An existing key on an old default
+    /// is kept, so upgrading cert-manager does not re-issue the Certificate:
+    /// the new default applies when it is next issued. Set `size` to opt out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub size: Option<i64>,
 }
@@ -584,6 +604,8 @@ pub enum CertificatePrivateKeyAlgorithm {
     #[serde(rename = "ECDSA")]
     Ecdsa,
     Ed25519,
+    #[serde(rename = "MLDSA")]
+    Mldsa,
 }
 
 /// Private key options. These include the key algorithm and size, the used

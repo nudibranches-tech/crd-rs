@@ -558,6 +558,13 @@ pub struct VirtualServiceHttpRedirect {
     /// On a redirect, overwrite the port portion of the URL with this value.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub port: Option<i64>,
+    /// On a redirect, replace the matched prefix with this value.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "prefixRewrite"
+    )]
+    pub prefix_rewrite: Option<String>,
     /// On a redirect, Specifies the HTTP status code to use in the redirect response.
     #[serde(
         default,

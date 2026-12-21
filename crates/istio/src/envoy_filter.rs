@@ -212,6 +212,13 @@ pub struct EnvoyFilterConfigPatchesMatchListenerFilterChain {
         rename = "transportProtocol"
     )]
     pub transport_protocol: Option<String>,
+    /// If non-empty, the name of the transport socket the filter chain is configured with.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "transportSocket"
+    )]
+    pub transport_socket: Option<String>,
 }
 
 /// The name of a specific filter to apply the patch to.
@@ -374,7 +381,7 @@ pub struct EnvoyFilterConfigPatchesPatch {
     pub filter_class: Option<EnvoyFilterConfigPatchesPatchFilterClass>,
     /// Determines how the patch should be applied.
     ///
-    /// Valid Options: MERGE, ADD, REMOVE, INSERT_BEFORE, INSERT_AFTER, INSERT_FIRST, REPLACE
+    /// Valid Options: MERGE, ADD, REMOVE, INSERT_BEFORE, INSERT_AFTER, INSERT_FIRST, REPLACE, MERGE_AND_REPLACE_LIST
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub operation: Option<EnvoyFilterConfigPatchesPatchOperation>,
     /// The JSON config of the object being patched.
@@ -414,6 +421,8 @@ pub enum EnvoyFilterConfigPatchesPatchOperation {
     InsertFirst,
     #[serde(rename = "REPLACE")]
     Replace,
+    #[serde(rename = "MERGE_AND_REPLACE_LIST")]
+    MergeAndReplaceList,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]

@@ -26,6 +26,13 @@ pub struct SandboxSpec {
         rename = "operatingMode"
     )]
     pub operating_mode: Option<SandboxOperatingMode>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "persistentVolumeClaimRetentionPolicy"
+    )]
+    pub persistent_volume_claim_retention_policy:
+        Option<SandboxPersistentVolumeClaimRetentionPolicy>,
     #[serde(rename = "podTemplate")]
     pub pod_template: SandboxPodTemplate,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -60,6 +67,22 @@ pub enum SandboxFailedPodPolicy {
 pub enum SandboxOperatingMode {
     Running,
     Suspended,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub struct SandboxPersistentVolumeClaimRetentionPolicy {
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "whenDeleted"
+    )]
+    pub when_deleted: Option<SandboxPersistentVolumeClaimRetentionPolicyWhenDeleted>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub enum SandboxPersistentVolumeClaimRetentionPolicyWhenDeleted {
+    Delete,
+    Retain,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]

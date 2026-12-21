@@ -130,6 +130,11 @@ pub struct DatabaseSpec {
     /// Maps to the `OWNER TO` command of `ALTER DATABASE`.
     /// The role name of the user who owns the database inside PostgreSQL.
     pub owner: String,
+    /// Permissions defines the privileges to grant or revoke on the database
+    /// itself, keyed by privilege. Each entry carries a role name and a type of
+    /// `grant` (default) or `revoke`, mirroring the existing usage model.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub permissions: Option<DatabasePermissions>,
     /// The list of schemas to be managed in the database
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub schemas: Option<Vec<DatabaseSchemas>>,
@@ -282,19 +287,120 @@ pub enum DatabaseFdwsOptionsEnsure {
     Absent,
 }
 
-/// UsageSpec configures a usage for a foreign data wrapper
+/// UsageSpec grants or revokes a privilege for a role, or for `public`
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
 pub struct DatabaseFdwsUsage {
-    /// Name of the usage
+    /// Name of the role, or `public` to target all roles
     pub name: String,
-    /// The type of usage
+    /// Whether the privilege is granted to or revoked from the role
     #[serde(default, skip_serializing_if = "Option::is_none", rename = "type")]
     pub r#type: Option<DatabaseFdwsUsageType>,
 }
 
-/// UsageSpec configures a usage for a foreign data wrapper
+/// UsageSpec grants or revokes a privilege for a role, or for `public`
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
 pub enum DatabaseFdwsUsageType {
+    #[serde(rename = "grant")]
+    Grant,
+    #[serde(rename = "revoke")]
+    Revoke,
+}
+
+/// Permissions defines the privileges to grant or revoke on the database
+/// itself, keyed by privilege. Each entry carries a role name and a type of
+/// `grant` (default) or `revoke`, mirroring the existing usage model.
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub struct DatabasePermissions {
+    /// List of roles for which every database privilege (`CONNECT`, `CREATE`
+    /// and `TEMPORARY`) is granted or revoked. This is only a shortcut: it is
+    /// expanded into the three individual privileges before reconciliation, and
+    /// the status reports the expanded entries.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub all: Option<Vec<DatabasePermissionsAll>>,
+    /// List of roles for which the `CONNECT` privilege on the database is granted or revoked.
+    /// Maps to `GRANT CONNECT ON DATABASE ... TO ...` / `REVOKE CONNECT ON DATABASE ... FROM ...`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub connect: Option<Vec<DatabasePermissionsConnect>>,
+    /// List of roles for which the `CREATE` privilege on the database is granted or revoked.
+    /// Maps to `GRANT CREATE ON DATABASE ... TO ...` / `REVOKE CREATE ON DATABASE ... FROM ...`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub create: Option<Vec<DatabasePermissionsCreate>>,
+    /// List of roles for which the `TEMPORARY` privilege on the database is granted or revoked.
+    /// Maps to `GRANT TEMPORARY ON DATABASE ... TO ...` / `REVOKE TEMPORARY ON DATABASE ... FROM ...`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub temporary: Option<Vec<DatabasePermissionsTemporary>>,
+}
+
+/// UsageSpec grants or revokes a privilege for a role, or for `public`
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub struct DatabasePermissionsAll {
+    /// Name of the role, or `public` to target all roles
+    pub name: String,
+    /// Whether the privilege is granted to or revoked from the role
+    #[serde(default, skip_serializing_if = "Option::is_none", rename = "type")]
+    pub r#type: Option<DatabasePermissionsAllType>,
+}
+
+/// UsageSpec grants or revokes a privilege for a role, or for `public`
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub enum DatabasePermissionsAllType {
+    #[serde(rename = "grant")]
+    Grant,
+    #[serde(rename = "revoke")]
+    Revoke,
+}
+
+/// UsageSpec grants or revokes a privilege for a role, or for `public`
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub struct DatabasePermissionsConnect {
+    /// Name of the role, or `public` to target all roles
+    pub name: String,
+    /// Whether the privilege is granted to or revoked from the role
+    #[serde(default, skip_serializing_if = "Option::is_none", rename = "type")]
+    pub r#type: Option<DatabasePermissionsConnectType>,
+}
+
+/// UsageSpec grants or revokes a privilege for a role, or for `public`
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub enum DatabasePermissionsConnectType {
+    #[serde(rename = "grant")]
+    Grant,
+    #[serde(rename = "revoke")]
+    Revoke,
+}
+
+/// UsageSpec grants or revokes a privilege for a role, or for `public`
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub struct DatabasePermissionsCreate {
+    /// Name of the role, or `public` to target all roles
+    pub name: String,
+    /// Whether the privilege is granted to or revoked from the role
+    #[serde(default, skip_serializing_if = "Option::is_none", rename = "type")]
+    pub r#type: Option<DatabasePermissionsCreateType>,
+}
+
+/// UsageSpec grants or revokes a privilege for a role, or for `public`
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub enum DatabasePermissionsCreateType {
+    #[serde(rename = "grant")]
+    Grant,
+    #[serde(rename = "revoke")]
+    Revoke,
+}
+
+/// UsageSpec grants or revokes a privilege for a role, or for `public`
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub struct DatabasePermissionsTemporary {
+    /// Name of the role, or `public` to target all roles
+    pub name: String,
+    /// Whether the privilege is granted to or revoked from the role
+    #[serde(default, skip_serializing_if = "Option::is_none", rename = "type")]
+    pub r#type: Option<DatabasePermissionsTemporaryType>,
+}
+
+/// UsageSpec grants or revokes a privilege for a role, or for `public`
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub enum DatabasePermissionsTemporaryType {
     #[serde(rename = "grant")]
     Grant,
     #[serde(rename = "revoke")]
@@ -314,9 +420,16 @@ pub struct DatabaseSchemas {
     pub name: String,
     /// The role name of the user who owns the schema inside PostgreSQL.
     /// It maps to the `AUTHORIZATION` parameter of `CREATE SCHEMA` and the
-    /// `OWNER TO` command of `ALTER SCHEMA`.
+    /// `OWNER TO` command of `ALTER SCHEMA`. If left empty, the schema is
+    /// owned by `postgres`, the role CloudNativePG uses to connect to the
+    /// database.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub owner: Option<String>,
+    /// Permissions defines the privileges to grant or revoke on the schema,
+    /// keyed by privilege. Each entry carries a role name and a type of
+    /// `grant` (default) or `revoke`, mirroring the existing usage model.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub permissions: Option<DatabaseSchemasPermissions>,
 }
 
 /// SchemaSpec configures a schema in a database
@@ -326,6 +439,59 @@ pub enum DatabaseSchemasEnsure {
     Present,
     #[serde(rename = "absent")]
     Absent,
+}
+
+/// Permissions defines the privileges to grant or revoke on the schema,
+/// keyed by privilege. Each entry carries a role name and a type of
+/// `grant` (default) or `revoke`, mirroring the existing usage model.
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub struct DatabaseSchemasPermissions {
+    /// List of roles for which the `CREATE` privilege on the schema is granted or revoked.
+    /// Maps to `GRANT CREATE ON SCHEMA ... TO ...` / `REVOKE CREATE ON SCHEMA ... FROM ...`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub create: Option<Vec<DatabaseSchemasPermissionsCreate>>,
+    /// List of roles for which the `USAGE` privilege on the schema is granted or revoked.
+    /// Maps to `GRANT USAGE ON SCHEMA ... TO ...` / `REVOKE USAGE ON SCHEMA ... FROM ...`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub usage: Option<Vec<DatabaseSchemasPermissionsUsage>>,
+}
+
+/// UsageSpec grants or revokes a privilege for a role, or for `public`
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub struct DatabaseSchemasPermissionsCreate {
+    /// Name of the role, or `public` to target all roles
+    pub name: String,
+    /// Whether the privilege is granted to or revoked from the role
+    #[serde(default, skip_serializing_if = "Option::is_none", rename = "type")]
+    pub r#type: Option<DatabaseSchemasPermissionsCreateType>,
+}
+
+/// UsageSpec grants or revokes a privilege for a role, or for `public`
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub enum DatabaseSchemasPermissionsCreateType {
+    #[serde(rename = "grant")]
+    Grant,
+    #[serde(rename = "revoke")]
+    Revoke,
+}
+
+/// UsageSpec grants or revokes a privilege for a role, or for `public`
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub struct DatabaseSchemasPermissionsUsage {
+    /// Name of the role, or `public` to target all roles
+    pub name: String,
+    /// Whether the privilege is granted to or revoked from the role
+    #[serde(default, skip_serializing_if = "Option::is_none", rename = "type")]
+    pub r#type: Option<DatabaseSchemasPermissionsUsageType>,
+}
+
+/// UsageSpec grants or revokes a privilege for a role, or for `public`
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub enum DatabaseSchemasPermissionsUsageType {
+    #[serde(rename = "grant")]
+    Grant,
+    #[serde(rename = "revoke")]
+    Revoke,
 }
 
 /// ServerSpec configures a server of a foreign data wrapper
@@ -383,17 +549,17 @@ pub enum DatabaseServersOptionsEnsure {
     Absent,
 }
 
-/// UsageSpec configures a usage for a foreign data wrapper
+/// UsageSpec grants or revokes a privilege for a role, or for `public`
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
 pub struct DatabaseServersUsage {
-    /// Name of the usage
+    /// Name of the role, or `public` to target all roles
     pub name: String,
-    /// The type of usage
+    /// Whether the privilege is granted to or revoked from the role
     #[serde(default, skip_serializing_if = "Option::is_none", rename = "type")]
     pub r#type: Option<DatabaseServersUsageType>,
 }
 
-/// UsageSpec configures a usage for a foreign data wrapper
+/// UsageSpec grants or revokes a privilege for a role, or for `public`
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
 pub enum DatabaseServersUsageType {
     #[serde(rename = "grant")]
@@ -427,6 +593,10 @@ pub struct DatabaseStatus {
         rename = "observedGeneration"
     )]
     pub observed_generation: Option<i64>,
+    /// Permissions is the status of the managed database permissions, with
+    /// one entry per privilege and role (`all` is reported expanded)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub permissions: Option<Vec<DatabaseStatusPermissions>>,
     /// Schemas is the status of the managed schemas
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub schemas: Option<Vec<DatabaseStatusSchemas>>,
@@ -459,6 +629,25 @@ pub struct DatabaseStatusFdws {
     pub message: Option<String>,
     /// The name of the object
     pub name: String,
+}
+
+/// DatabasePermissionStatus is the status of a single privilege granted to
+/// or revoked from a role on the database
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub struct DatabaseStatusPermissions {
+    /// True if the privilege granted by the database owner to the role
+    /// matches the requested change
+    pub applied: bool,
+    /// Message is the reconciliation message of this entry
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub message: Option<String>,
+    /// The name of the role
+    pub name: String,
+    /// The privilege: `CONNECT`, `CREATE` or `TEMPORARY`
+    pub privilege: String,
+    /// The requested change
+    #[serde(rename = "type")]
+    pub r#type: String,
 }
 
 /// DatabaseObjectStatus is the status of the managed database objects

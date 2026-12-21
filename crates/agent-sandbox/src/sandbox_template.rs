@@ -37,6 +37,13 @@ pub struct SandboxTemplateSpec {
         rename = "networkPolicyManagement"
     )]
     pub network_policy_management: Option<SandboxTemplateNetworkPolicyManagement>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "persistentVolumeClaimRetentionPolicy"
+    )]
+    pub persistent_volume_claim_retention_policy:
+        Option<SandboxTemplatePersistentVolumeClaimRetentionPolicy>,
     #[serde(rename = "podTemplate")]
     pub pod_template: SandboxTemplatePodTemplate,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -266,6 +273,22 @@ pub struct SandboxTemplateNetworkPolicyIngressPorts {
 pub enum SandboxTemplateNetworkPolicyManagement {
     Managed,
     Unmanaged,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub struct SandboxTemplatePersistentVolumeClaimRetentionPolicy {
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "whenDeleted"
+    )]
+    pub when_deleted: Option<SandboxTemplatePersistentVolumeClaimRetentionPolicyWhenDeleted>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub enum SandboxTemplatePersistentVolumeClaimRetentionPolicyWhenDeleted {
+    Delete,
+    Retain,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]

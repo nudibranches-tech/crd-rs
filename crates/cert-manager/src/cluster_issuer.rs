@@ -100,7 +100,7 @@ pub struct ClusterIssuerAcme {
     /// "DST Root CA X3" or "ISRG Root X1" for the newer Let's Encrypt root CA.
     /// This value picks the first certificate bundle in the combined set of
     /// ACME default and alternative chains that has a root-most certificate with
-    /// this value as its issuer's commonname.
+    /// this value as its issuer's common name.
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -118,6 +118,14 @@ pub struct ClusterIssuerAcme {
     /// Supported profiles are listed by the server's ACME directory URL.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub profile: Option<String>,
+    /// RenewalInformationSource allows fetching ACME Renewal Information from the ACME CA
+    /// server. Default is `ARI`.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "renewalInformationSource"
+    )]
+    pub renewal_information_source: Option<ClusterIssuerAcmeRenewalInformationSource>,
     /// Server is the URL used to access the ACME server's 'directory' endpoint.
     /// For example, for Let's Encrypt's staging endpoint, you would use:
     /// "<https://acme-staging-v02.api.letsencrypt.org/directory".>
@@ -141,7 +149,13 @@ pub struct ClusterIssuerAcme {
     /// Solvers is a list of challenge solvers that will be used to solve
     /// ACME challenges for the matching domains.
     /// Solver configurations must be provided in order to obtain certificates
-    /// from an ACME server.
+    /// from an ACME server, unless the ACME server pre-authorizes every
+    /// identifier on every order, including renewals, out of band
+    /// (e.g. pre-validated domains), in which case solvers may be omitted
+    /// and no Challenge resources will be created. If any identifier on an
+    /// order is not pre-authorized and no solver matches it, the order will
+    /// remain pending indefinitely, with only a Warning event recorded
+    /// against it.
     /// For more information, see: <https://cert-manager.io/docs/configuration/acme/>
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub solvers: Option<Vec<ClusterIssuerAcmeSolvers>>,
@@ -226,6 +240,15 @@ pub struct ClusterIssuerAcmePrivateKeySecretRef {
     pub name: String,
 }
 
+/// ACME configures this issuer to communicate with a RFC8555 (ACME) server
+/// to obtain signed x509 certificates.
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub enum ClusterIssuerAcmeRenewalInformationSource {
+    #[serde(rename = "ARI")]
+    Ari,
+    None,
+}
+
 /// An ACMEChallengeSolver describes how to solve ACME challenges for the issuer it is part of.
 /// A selector may be provided to use different solving strategies for different DNS names.
 /// Only one of HTTP01 or DNS01 must be provided.
@@ -302,6 +325,15 @@ pub struct ClusterIssuerAcmeSolversDns01 {
     /// Use the DigitalOcean DNS API to manage DNS01 challenge records.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub digitalocean: Option<ClusterIssuerAcmeSolversDns01Digitalocean>,
+    /// Nameservers defines a list of DNS nameservers to use for DNS01 propagation
+    /// checks. Each entry must be in the format `<host>:<port>` for plain DNS,
+    /// where host may be an IP address or hostname, or
+    /// `<https://<DoH> RFC 8484 server address>` for DNS over HTTPS. If not set,
+    /// the controller's configured global DNS01 recursive nameservers are used.
+    /// When specified, this overrides the global nameservers for this solver
+    /// only, and disables the authoritative nameserver check.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub nameservers: Option<Vec<String>>,
     /// Use RFC2136 ("Dynamic Updates in the Domain Name System") (<https://datatracker.ietf.org/doc/rfc2136/)>
     /// to manage DNS01 challenge records.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -910,7 +942,7 @@ pub struct ClusterIssuerAcmeSolversHttp01GatewayHttpRoute {
     /// When solving an HTTP-01 challenge, cert-manager creates an HTTPRoute.
     /// cert-manager needs to know which parentRefs should be used when creating
     /// the HTTPRoute. Usually, the parentRef references a Gateway. See:
-    /// <https://gateway-api.sigs.k8s.io/api-types/httproute/#attaching-to-gateways>
+    /// <https://gateway-api.sigs.k8s.io/reference/api-types/httproute/#attaching-to-gateways>
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -3716,6 +3748,11 @@ pub struct ClusterIssuerVenafiNgts {
     pub token_endpoint: Option<String>,
     /// TSGID is the Tenant Service Group ID used to scope the OAuth 2.0 access token,
     /// for example "1234567890". The tsg_id: prefix is added automatically.
+    /// It must be the 10-digit TSG ID of the tenant, not a workspace ID. If it is
+    /// shorter than 10 digits, for example because a workspace ID was used by
+    /// mistake, the Issuer does not become Ready and reports that the scope is
+    /// not in the format "tsg_id:<TSG_ID>". To issue certificates in a
+    /// workspace, set WorkspaceID as well.
     /// This field is required.
     #[serde(rename = "tsgID")]
     pub tsg_id: String,
@@ -3723,6 +3760,17 @@ pub struct ClusterIssuerVenafiNgts {
     /// Defaults to "<https://api.strata.paloaltonetworks.com/ngts"> if not set.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub url: Option<String>,
+    /// WorkspaceID is the ID of the NGTS workspace to send requests to,
+    /// for example "1001". When set, it is sent as the workspace_id query
+    /// parameter on every NGTS API request. It does not replace TSGID: the
+    /// access token is still scoped to the tenant, so TSGID must remain the
+    /// tenant's 10-digit TSG ID. If not set, no workspace is sent.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "workspaceID"
+    )]
+    pub workspace_id: Option<String>,
 }
 
 /// CredentialsRef is a reference to a Kubernetes Secret containing the OAuth 2.0

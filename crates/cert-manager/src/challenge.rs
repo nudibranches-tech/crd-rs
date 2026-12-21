@@ -154,6 +154,15 @@ pub struct ChallengeSolverDns01 {
     /// Use the DigitalOcean DNS API to manage DNS01 challenge records.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub digitalocean: Option<ChallengeSolverDns01Digitalocean>,
+    /// Nameservers defines a list of DNS nameservers to use for DNS01 propagation
+    /// checks. Each entry must be in the format `<host>:<port>` for plain DNS,
+    /// where host may be an IP address or hostname, or
+    /// `<https://<DoH> RFC 8484 server address>` for DNS over HTTPS. If not set,
+    /// the controller's configured global DNS01 recursive nameservers are used.
+    /// When specified, this overrides the global nameservers for this solver
+    /// only, and disables the authoritative nameserver check.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub nameservers: Option<Vec<String>>,
     /// Use RFC2136 ("Dynamic Updates in the Domain Name System") (<https://datatracker.ietf.org/doc/rfc2136/)>
     /// to manage DNS01 challenge records.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -759,7 +768,7 @@ pub struct ChallengeSolverHttp01GatewayHttpRoute {
     /// When solving an HTTP-01 challenge, cert-manager creates an HTTPRoute.
     /// cert-manager needs to know which parentRefs should be used when creating
     /// the HTTPRoute. Usually, the parentRef references a Gateway. See:
-    /// <https://gateway-api.sigs.k8s.io/api-types/httproute/#attaching-to-gateways>
+    /// <https://gateway-api.sigs.k8s.io/reference/api-types/httproute/#attaching-to-gateways>
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",

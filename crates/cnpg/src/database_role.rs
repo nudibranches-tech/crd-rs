@@ -88,6 +88,11 @@ pub struct DatabaseRoleSpec {
     pub login: Option<bool>,
     /// Name of the role
     pub name: String,
+    /// Password configures how the operator manages the password of this role,
+    /// instead of requiring a pre-existing Secret through `passwordSecret` or
+    /// disabling it through `disablePassword`. Mutually exclusive with both.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub password: Option<DatabaseRolePassword>,
     /// Secret containing the password of the role (if present).
     /// If null, the password will be ignored unless DisablePassword is set.
     /// When set, the secret must follow the `kubernetes.io/basic-auth` format
@@ -115,6 +120,10 @@ pub struct DatabaseRoleSpec {
     pub superuser: Option<bool>,
     /// Date and time after which the role's password is no longer valid.
     /// When omitted, the password will never expire (default).
+    /// On a `DatabaseRole` whose password the operator generates with a
+    /// `password.duration`, this is controlled by the operator instead: the role
+    /// is valid until the generated password expires, and setting `validUntil`
+    /// explicitly is rejected.
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -129,10 +138,27 @@ pub struct DatabaseRoleSpec {
 /// Requires login to be true.
 #[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
 pub struct DatabaseRoleClientCertificate {
+    /// Duration is the lifetime of the generated client certificate, at least one
+    /// minute. Expressed in Go duration units, so a day has to be written as
+    /// hours: 90 days is `2160h`. Defaults to the operator's
+    /// `CERTIFICATE_DURATION` setting (90 days).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub duration: Option<String>,
     /// Enabled turns on client certificate issuance for this role. When true,
     /// the role must have login enabled. Defaults to true when the block is present.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enabled: Option<bool>,
+    /// RenewBefore is how long before expiry the certificate is renewed, in Go
+    /// duration units, at most half of `duration` and only accepted together with
+    /// it. Defaults to the operator's `EXPIRING_CHECK_THRESHOLD` setting (7 days),
+    /// capped at half the lifetime. Renewal generates a new private key along with
+    /// the new certificate.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "renewBefore"
+    )]
+    pub renew_before: Option<String>,
 }
 
 /// The corresponding cluster
@@ -165,6 +191,110 @@ pub enum DatabaseRoleEnsure {
     Present,
     #[serde(rename = "absent")]
     Absent,
+}
+
+/// Password configures how the operator manages the password of this role,
+/// instead of requiring a pre-existing Secret through `passwordSecret` or
+/// disabling it through `disablePassword`. Mutually exclusive with both.
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub struct DatabaseRolePassword {
+    /// Criteria constrains the generated password. Only meaningful when `mode`
+    /// is `generate`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub criteria: Option<DatabaseRolePasswordCriteria>,
+    /// Duration is the lifetime of the generated password, at least one minute:
+    /// once it is reached, minus `renewBefore`, the operator generates a new
+    /// password and applies it to the role. When unset, the password is generated
+    /// once and never rotated. Only allowed when `mode` is `generate`, since
+    /// nothing else here rotates a password.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub duration: Option<String>,
+    /// Mode governs how the operator manages the password of this role, and is
+    /// required whenever the `password` stanza is present: `generate` generates
+    /// and rotates a password kept in a Secret the operator owns; `secret`
+    /// reads the password from an existing Secret named by `secret`, without
+    /// generating or owning one; `external` stops managing it, deleting any
+    /// Secret previously generated and setting the password it held to NULL,
+    /// while leaving a password it never generated untouched; `setNull` sets the
+    /// password of the role to NULL in PostgreSQL, disabling password
+    /// authentication for it. It has no default, since asking for a password
+    /// without saying how it is managed is ambiguous, and cannot be removed
+    /// once set: the mode always has to say what happens to the password.
+    pub mode: DatabaseRolePasswordMode,
+    /// RenewBefore is how long before the end of its lifetime the password is
+    /// rotated. Only meaningful together with `duration`, and it must be at most
+    /// half of it, so that the password is not due for rotation as soon as it is
+    /// generated. Defaults to the operator's `EXPIRING_CHECK_THRESHOLD` setting
+    /// (7 days), capped at half of the lifetime. Only allowed when `mode` is
+    /// `generate`, since nothing else here rotates a password.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "renewBefore"
+    )]
+    pub renew_before: Option<String>,
+    /// Secret is the name of the Secret holding the password of this role: the
+    /// one the operator generates into and never overwrites if it does not own
+    /// (when `mode` is `generate`, defaulting to `<databaserole-name>-password`),
+    /// or an existing one to read the password from, required and never written
+    /// to (when `mode` is `secret`). Only meaningful in those two modes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub secret: Option<String>,
+}
+
+/// Criteria constrains the generated password. Only meaningful when `mode`
+/// is `generate`.
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub struct DatabaseRolePasswordCriteria {
+    /// AllowRepeat allows the same character to appear more than once in the
+    /// generated password.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "allowRepeat"
+    )]
+    pub allow_repeat: Option<bool>,
+    /// Digits is the number of digits in the generated password. Defaults to 25%
+    /// of its length, and never to more than 10: unless `allowRepeat` is set, the
+    /// generator cannot use the same digit twice.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub digits: Option<i64>,
+    /// Length of the generated password.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub length: Option<i64>,
+    /// NoUpper disables uppercase characters in the generated password.
+    #[serde(default, skip_serializing_if = "Option::is_none", rename = "noUpper")]
+    pub no_upper: Option<bool>,
+    /// SymbolCharacters is the set of symbols the generated password can draw
+    /// from. Defaults to the symbols of the generator (``~!@#$%^&*()_+`-={}|[]\:"<>?,./``).
+    /// Only ASCII punctuation is accepted: a letter or a digit here would collide
+    /// with the rest of the password when `allowRepeat` is not set, and whitespace
+    /// would be trimmed away before the password is applied to the role.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "symbolCharacters"
+    )]
+    pub symbol_characters: Option<String>,
+    /// Symbols is the number of symbol characters in the generated password.
+    /// Defaults to 0.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub symbols: Option<i64>,
+}
+
+/// Password configures how the operator manages the password of this role,
+/// instead of requiring a pre-existing Secret through `passwordSecret` or
+/// disabling it through `disablePassword`. Mutually exclusive with both.
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub enum DatabaseRolePasswordMode {
+    #[serde(rename = "generate")]
+    Generate,
+    #[serde(rename = "secret")]
+    Secret,
+    #[serde(rename = "external")]
+    External,
+    #[serde(rename = "setNull")]
+    SetNull,
 }
 
 /// Secret containing the password of the role (if present).
@@ -207,6 +337,10 @@ pub struct DatabaseRoleStatus {
         rename = "observedGeneration"
     )]
     pub observed_generation: Option<i64>,
+    /// Password holds the observed state of the generated password, when password
+    /// generation is enabled.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub password: Option<DatabaseRoleStatusPassword>,
     /// SecretResourceVersion is the resource version of the password secret
     /// last applied to the role; a change to it triggers reconciliation.
     #[serde(
@@ -228,4 +362,56 @@ pub struct DatabaseRoleStatusClientCertificate {
     /// such as why issuance was skipped or why an existing Secret was left untouched.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub message: Option<String>,
+}
+
+/// Password holds the observed state of the generated password, when password
+/// generation is enabled.
+#[derive(Serialize, Deserialize, Clone, Debug, JsonSchema)]
+pub struct DatabaseRoleStatusPassword {
+    /// AppliedExpiration is the expiration last applied to the role as its
+    /// VALID UNTIL, in RFC3339 format. Written by the instance manager, not the
+    /// operator, and used to tell whether the role still needs to be applied
+    /// after `expiration` moved without the password Secret changing.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "appliedExpiration"
+    )]
+    pub applied_expiration: Option<String>,
+    /// Expiration is the time at which the generated password is considered
+    /// expired, in RFC3339 format: the operator rotates it `renewBefore` ahead of
+    /// that. It is empty when rotation is not enabled.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expiration: Option<String>,
+    /// IssuedAt is the time the current generated password was issued, in RFC3339
+    /// format. The expiration and rotation deadline are derived from it and the
+    /// role's current duration/renewBefore, recomputed on every reconciliation.
+    #[serde(default, skip_serializing_if = "Option::is_none", rename = "issuedAt")]
+    pub issued_at: Option<String>,
+    /// Message contains a human-readable explanation of the current password
+    /// status, such as why generation was skipped or why an existing Secret was
+    /// left untouched.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub message: Option<String>,
+    /// PendingRevocation is set by the operator when it deleted the Secret
+    /// holding a password it had generated, and the role stopped managing the
+    /// password instead of replacing it: the password is still set on the role
+    /// in PostgreSQL and nothing can read it any more, so it has to be set to
+    /// NULL. The instance manager clears it once it has done so.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "pendingRevocation"
+    )]
+    pub pending_revocation: Option<bool>,
+    /// SecretName is the name of the Secret the password was generated into. The
+    /// operator records it to recognize the Secret as its own once the role stops
+    /// generating a password, or starts generating it somewhere else, and delete
+    /// what it left behind.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "secretName"
+    )]
+    pub secret_name: Option<String>,
 }
